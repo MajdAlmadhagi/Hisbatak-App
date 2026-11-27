@@ -14,12 +14,14 @@ class MemberSettleCard extends StatelessWidget {
   final GroupMemberEntity member;
   final VoidCallback? onSettle;
   final String? currencySymbol;
+  final VoidCallback? onPrintStatement;
 
   const MemberSettleCard({
     super.key,
     required this.member,
     this.onSettle,
     this.currencySymbol,
+    this.onPrintStatement,
   });
 
   @override
@@ -174,6 +176,32 @@ class MemberSettleCard extends StatelessWidget {
               ],
             ),
           ),
+
+          // Print / Statement Action Button
+          if (onPrintStatement != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Tooltip(
+                message: 'كشف حساب',
+                child: InkWell(
+                  onTap: onPrintStatement,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: context.appSurfaceVariant,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: context.appBorder),
+                    ),
+                    child: Icon(
+                      Iconsax.document_download,
+                      size: 15,
+                      color: context.appTextPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Settle Action Button
           if (!isBalanced)

@@ -1,5 +1,6 @@
 import '../entities/group_entity.dart';
 import '../entities/expense_split_entity.dart';
+import '../entities/accounting_report_entity.dart';
 
 /// [IGroupRepository] defines collaborative bill splitting, member debts, and settlements.
 ///
@@ -17,5 +18,9 @@ abstract class IGroupRepository {
   Future<void> settleMemberBalance({required String memberId, required String groupId});
   Future<List<GroupMemberWithGroupEntity>> getAllGroupMembers();
   Future<List<ConsolidatedMemberEntity>> getConsolidatedMembers();
+  
+  //Get Reports
+  Future<GroupAccountingReport> getGroupAccountingReport(String groupId);
+  Future<MemberAccountingReport> getMemberAccountingReport({required String memberName, String? groupId});
 }
 

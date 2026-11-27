@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hisbatak_app/core/utils/app_helpers.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -239,24 +240,24 @@ class AboutDialogs {
                     'يمكنك تصدير كشوفات حسابك، أخذ نسخة احتياطية، أو مسح كافة البيانات نهائياً في أي وقت بنقرة واحدة.',
               ),
               const SizedBox(height: 20),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.emerald,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text(
-                  'فهمت ذلك، واستمر بثقة 🔒',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
+              // ElevatedButton(
+              //   style: ElevatedButton.styleFrom(
+              //     backgroundColor: AppColors.emerald,
+              //     padding: const EdgeInsets.symmetric(vertical: 14),
+              //     shape: RoundedRectangleBorder(
+              //       borderRadius: BorderRadius.circular(12),
+              //     ),
+              //   ),
+              //   onPressed: () => Navigator.of(ctx).pop(),
+              //   child: const Text(
+              //     'فهمت ذلك، واستمر بثقة 🔒',
+              //     style: TextStyle(
+              //       color: Colors.white,
+              //       fontWeight: FontWeight.bold,
+              //     ),
+              //   ),
+              // ),
+              // const SizedBox(height: 12),
             ],
           ),
         ),
@@ -347,15 +348,57 @@ class AboutDialogs {
                     icon: const Icon(Iconsax.copy, size: 18),
                     color: AppColors.emerald,
                     onPressed: () {
-                      Clipboard.setData(
-                        const ClipboardData(text: 'support@hisbatak.app'),
-                      );
-                      ScaffoldMessenger.of(parentContext).showSnackBar(
-                        const SnackBar(
-                          content: Text('تم نسخ البريد الإلكتروني! 📧'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
+                      // Clipboard.setData(
+                      //   const ClipboardData(text: 'support@hisbatak.app'),
+                      // );
+                      // ScaffoldMessenger.of(parentContext).showSnackBar(
+                      //   const SnackBar(
+                      //     content: Text('تم نسخ البريد الإلكتروني! 📧'),
+                      //     duration: Duration(seconds: 2),
+                      //   ),
+                      // );
+
+                      AppHelpers.copyToClipBoard(
+                          parentContext, 'support@hisbatak.app');
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(
+              height: 5,
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: parentContext.appSurfaceVariant,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: parentContext.appBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.phone,
+                    size: 18,
+                    color: AppColors.emerald,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '778362200',
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: parentContext.appTextPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Iconsax.copy, size: 18),
+                    color: AppColors.emerald,
+                    onPressed: () {
+                      AppHelpers.copyToClipBoard(parentContext, '778362200');
                     },
                   ),
                 ],

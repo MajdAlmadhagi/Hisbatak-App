@@ -40,6 +40,8 @@ dependencies:
   fl_chart: ^0.70.2
   iconsax_flutter: ^1.0.1
   animated_theme_switcher: ^2.0.10
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 
 dev_dependencies:

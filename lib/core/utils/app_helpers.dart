@@ -153,4 +153,15 @@ class AppHelpers {
       ),
     );
   }
+
+  static void copyToClipBoard(BuildContext parentContext,String text) {
+    Clipboard.setData(ClipboardData(text: text));
+
+     ScaffoldMessenger.of(parentContext).showSnackBar(
+                         SnackBar(
+                          content: Text('تم نسخ  $text'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+  }
 }

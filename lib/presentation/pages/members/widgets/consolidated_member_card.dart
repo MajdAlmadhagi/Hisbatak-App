@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../domain/entities/group_entity.dart';
 import '../../../widgets/profile_currency_extension.dart';
+import '../../../widgets/accounting_export_bottom_sheet.dart';
 
 /// [ConsolidatedMemberCard] displays an individual member with their cross-group memberships,
 /// overall net balance, and an action button to add them to other groups.
@@ -239,46 +240,61 @@ class ConsolidatedMemberCard extends StatelessWidget {
               final owesInGroup = m.owesUser;
               final userOwesInGroup = m.userOwes;
 
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: context.appSurfaceVariant,
+              return Tooltip(
+                message: 'كشف حساب ${member.name} في ${m.groupName}',
+                child: InkWell(
+                  onTap: () {
+                    AccountingExportBottomSheet.showForMember(
+                      context,
+                      memberName: member.name,
+                      initialSpecificGroupId: m.groupId,
+                      memberships: member.memberships,
+                    );
+                  },
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: context.appBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _getGroupIcon(m.groupType),
-                      size: 13,
-                      color: context.appTextSecondary,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: context.appSurfaceVariant,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: context.appBorder),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      m.groupName,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: context.appTextPrimary,
-                      ),
-                    ),
-                    if (!m.isBalanced) ...[
-                      const SizedBox(width: 4),
-                      Text(
-                        '(${Formatters.formatSignedCurrency(m.balance, currencySymbol: activeCurrency)})',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: owesInGroup
-                              ? AppColors.income
-                              : (userOwesInGroup
-                                  ? AppColors.expense
-                                  : context.appTextMuted),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _getGroupIcon(m.groupType),
+                          size: 13,
+                          color: context.appTextSecondary,
                         ),
-                      ),
-                    ],
-                  ],
+                        const SizedBox(width: 5),
+                        Text(
+                          m.groupName,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: context.appTextPrimary,
+                          ),
+                        ),
+                        if (!m.isBalanced) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            '(${Formatters.formatSignedCurrency(m.balance, currencySymbol: activeCurrency)})',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: owesInGroup
+                                  ? AppColors.income
+                                  : (userOwesInGroup
+                                      ? AppColors.expense
+                                      : context.appTextMuted),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               );
             }).toList(),
@@ -317,6 +333,46 @@ class ConsolidatedMemberCard extends StatelessWidget {
                 )
               ] else
                 const Spacer(),
+              // Statement / PDF Report Button
+              InkWell(
+                onTap: () {
+                  AccountingExportBottomSheet.showForMember(
+                    context,
+                    memberName: member.name,
+                    memberships: member.memberships,
+                  );
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  margin: const EdgeInsets.only(left: 6),
+                  decoration: BoxDecoration(
+                    color: context.appSurfaceVariant,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.appBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Iconsax.document_download,
+                        size: 14,
+                        color: context.appTextPrimary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'كشف حساب',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: context.appTextPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               if (canAddToMoreGroups)
                 InkWell(
                   onTap: onAddToGroup,

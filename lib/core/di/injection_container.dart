@@ -22,6 +22,7 @@ import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 import '../../domain/usecases/auth/auth_usecases.dart';
 import '../../presentation/bloc/auth/auth_bloc.dart';
+import '../services/pdf_accounting_service.dart';
 
 final sl = GetIt.instance;
 
@@ -112,6 +113,9 @@ Future<void> initDependencyInjection() async {
   sl.registerLazySingleton(() => SettleBalanceUseCase(sl()));
   sl.registerLazySingleton(() => GetConsolidatedMembersUseCase(sl()));
   sl.registerLazySingleton(() => GetAllGroupMembersUseCase(sl()));
+  sl.registerLazySingleton(() => GetGroupAccountingReportUseCase(sl()));
+  sl.registerLazySingleton(() => GetMemberAccountingReportUseCase(sl()));
+  sl.registerLazySingleton<IPdfAccountingService>(() => PdfAccountingService());
   sl.registerLazySingleton(() => LoginUseCase(sl()));
   sl.registerLazySingleton(() => SignupUseCase(sl()));
   sl.registerLazySingleton(() => GetAuthSessionUseCase(sl()));

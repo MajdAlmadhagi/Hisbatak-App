@@ -3,6 +3,8 @@ import '../../domain/entities/expense_split_entity.dart';
 import '../../domain/entities/group_entity.dart';
 import '../../domain/entities/transaction_item.dart';
 import '../../domain/entities/user_profile.dart';
+import '../../domain/entities/accounting_report_entity.dart';
+import '../../domain/repositories/i_profile_repository.dart';
 import '../../domain/repositories/i_budget_repository.dart';
 import '../../domain/repositories/i_group_repository.dart';
 import '../../domain/repositories/i_profile_repository.dart';
@@ -318,5 +320,21 @@ class GroupRepositoryImpl implements IGroupRepository {
     });
 
     return consolidated;
+  }
+
+  @override
+  Future<GroupAccountingReport> getGroupAccountingReport(String groupId) async {
+    return await localDataSource.getGroupAccountingReport(groupId);
+  }
+
+  @override
+  Future<MemberAccountingReport> getMemberAccountingReport({
+    required String memberName,
+    String? groupId,
+  }) async {
+    return await localDataSource.getMemberAccountingReport(
+      memberName: memberName,
+      groupId: groupId,
+    );
   }
 }

@@ -72,12 +72,12 @@ class AboutFeaturesSection extends StatelessWidget {
       title: AppStrings.feature4Title,
       desc: AppStrings.feature4Desc,
     ),
-    AboutFeatureItem(
-      icon: Iconsax.refresh_2,
-      color: Color(0xFF0EA5E9),
-      title: AppStrings.feature5Title,
-      desc: AppStrings.feature5Desc,
-    ),
+    // AboutFeatureItem(
+    //   icon: Iconsax.refresh_2,
+    //   color: Color(0xFF0EA5E9),
+    //   title: AppStrings.feature5Title,
+    //   desc: AppStrings.feature5Desc,
+    // ),
     AboutFeatureItem(
       icon: Iconsax.colorfilter,
       color: Color(0xFFEC4899),
@@ -89,9 +89,8 @@ class AboutFeaturesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      children: _features
-          .map((feature) => _FeatureTile(feature: feature))
-          .toList(),
+      children:
+          _features.map((feature) => _FeatureTile(feature: feature)).toList(),
     );
   }
 }
@@ -235,13 +234,13 @@ class AboutActionsSection extends StatelessWidget {
               : null,
           onTap: onCheckUpdates,
         ),
-        _AboutActionTile(
-          icon: Iconsax.document_text,
-          iconColor: const Color(0xFF8B5CF6),
-          title: AppStrings.termsAndLicensesTitle,
-          subtitle: AppStrings.termsAndLicensesSub,
-          onTap: onShowLicenses,
-        ),
+        // _AboutActionTile(
+        //   icon: Iconsax.document_text,
+        //   iconColor: const Color(0xFF8B5CF6),
+        //   title: AppStrings.termsAndLicensesTitle,
+        //   subtitle: AppStrings.termsAndLicensesSub,
+        //   onTap: onShowLicenses,
+        // ),
         _AboutActionTile(
           icon: Iconsax.headphone,
           iconColor: const Color(0xFFEC4899),
@@ -323,7 +322,7 @@ class _AboutActionTile extends StatelessWidget {
             ),
             trailing ??
                 Icon(
-                  Iconsax.arrow_left_2,
+                  Icons.arrow_forward_ios_outlined,
                   color: context.appTextMuted,
                   size: 14,
                 ),

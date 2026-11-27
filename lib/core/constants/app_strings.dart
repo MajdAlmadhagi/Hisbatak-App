@@ -253,6 +253,7 @@ class AppStrings {
   static const String splitByPercentage = 'بالنسبة %';
   static const String splitCustom = 'مخصص';
   static const String saveOffline = 'حفظ محلياً دون اتصال 💾';
+  static const String save = 'حفظ';
   static const String readyForSyncFooter =
       '● جاهز للمزامنة فور عودة الاتصال بشبكة الإنترنت';
 

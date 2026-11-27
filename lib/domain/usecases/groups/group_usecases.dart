@@ -1,5 +1,6 @@
 import '../../entities/group_entity.dart';
 import '../../entities/expense_split_entity.dart';
+import '../../entities/accounting_report_entity.dart';
 import '../../repositories/i_group_repository.dart';
 
 /// [GetGroupsUseCase] retrieves all active groups.
@@ -118,5 +119,34 @@ class GetAllGroupMembersUseCase {
     return await repository.getAllGroupMembers();
   }
 }
+
+/// [GetGroupAccountingReportUseCase] retrieves complete accounting report data for a specific group.
+class GetGroupAccountingReportUseCase {
+  final IGroupRepository repository;
+
+  GetGroupAccountingReportUseCase(this.repository);
+
+  Future<GroupAccountingReport> call(String groupId) async {
+    return await repository.getGroupAccountingReport(groupId);
+  }
+}
+
+/// [GetMemberAccountingReportUseCase] retrieves ledger and statement of account for a specific member.
+class GetMemberAccountingReportUseCase {
+  final IGroupRepository repository;
+
+  GetMemberAccountingReportUseCase(this.repository);
+
+  Future<MemberAccountingReport> call({
+    required String memberName,
+    String? groupId,
+  }) async {
+    return await repository.getMemberAccountingReport(
+      memberName: memberName,
+      groupId: groupId,
+    );
+  }
+}
+
 
 

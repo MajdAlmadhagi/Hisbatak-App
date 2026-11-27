@@ -456,10 +456,9 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                         ],
                       ),
                       IconButton(
-                        icon: Icon(
-                          Iconsax.close_circle,
-                          color: context.appTextSecondary,
-                        ),
+
+                        icon: Icon(Iconsax.close_circle,
+                            color: context.appTextSecondary),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],

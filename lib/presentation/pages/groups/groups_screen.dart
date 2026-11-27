@@ -5,15 +5,13 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/report_exporter.dart';
-import '../../widgets/profile_currency_extension.dart';
-import '../../widgets/report_export_sheet.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../add_expense/add_expense_bottom_sheet.dart';
 import '../../widgets/debt_summary_card.dart';
 import '../../widgets/hisbatak_loader.dart';
 import '../../widgets/member_settle_card.dart';
+import '../../widgets/accounting_export_bottom_sheet.dart';
 import 'widgets/add_member_bottom_sheet.dart';
 import 'widgets/create_group_bottom_sheet.dart';
 
@@ -138,25 +136,20 @@ class GroupsScreen extends StatelessWidget {
                   CustomAppButton(
                     icon: Iconsax.document_download,
                     onPressed: () {
-                      final activeCurrency = context.readCurrencySymbol();
-                      final csv = ReportExporter.buildGroupsSummaryCsv(
-                        groups: state.groups,
-                        members: state.allMembers,
-                        summary: state.debtSummary,
-                        currencySymbol: activeCurrency,
-                      );
-                      ReportExportSheet.show(
-                        context,
-                        title: 'تقرير المجموعات والتسويات',
-                        subtitle:
-                            '${state.groups.length} مجموعات • ${state.allMembers.length} أعضاء',
-                        formats: [
-                          ReportExportFormatOption(
-                            label: 'CSV (Excel)',
-                            content: csv,
+
+                      if (state.selectedGroup != null) {
+                        AccountingExportBottomSheet.showForGroup(
+                          context,
+                          groupId: state.selectedGroupId,
+                          groupName: state.selectedGroup!.name,
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('الرجاء اختيار مجموعة لتصدير تقريرها'),
                           ),
-                        ],
-                      );
+                        );
+                      }
                     },
                   )
                 ],
@@ -449,6 +442,13 @@ class GroupsScreen extends StatelessWidget {
             ...state.activeMembers.map((member) {
               return MemberSettleCard(
                 member: member,
+                onPrintStatement: () {
+                  AccountingExportBottomSheet.showForMember(
+                    context,
+                    memberName: member.name,
+                    initialSpecificGroupId: member.groupId,
+                  );
+                },
                 onSettle: () {
                   context.read<GroupsBloc>().add(
                         SettleMemberEvent(

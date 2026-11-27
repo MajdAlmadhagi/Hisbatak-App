@@ -6,6 +6,8 @@ import '../../core/utils/validators.dart';
 import '../../domain/entities/budget_summary.dart';
 import '../../domain/entities/expense_split_entity.dart';
 import '../models/app_models.dart';
+import '../../domain/entities/group_entity.dart';
+import '../../domain/entities/accounting_report_entity.dart';
 
 /// Contract class for Profile Data Source (ISP)
 abstract class IProfileLocalDataSource {
@@ -150,7 +152,8 @@ class ProfileLocalDataSourceImpl implements IProfileLocalDataSource {
               : _getOrCreateGuestUuid());
       _ephemeralGuestId = resolvedId;
 
-      final normalizedPhone = Validators.tryNormalizePhoneE164(profile.phoneE164);
+      final normalizedPhone =
+          Validators.tryNormalizePhoneE164(profile.phoneE164);
       final now = _nowUtc();
       final nextVersion = existingVersion + 1;
       final row = {
@@ -414,8 +417,8 @@ class BudgetLocalDataSourceImpl implements IBudgetLocalDataSource {
       );
 
       if (transaction.expenseId != null && transaction.expenseId!.isNotEmpty) {
-        final nextExpVersion =
-            await _nextEntityVersion(txn, 'group_expenses', transaction.expenseId!);
+        final nextExpVersion = await _nextEntityVersion(
+            txn, 'group_expenses', transaction.expenseId!);
         final expIdemKey = IdGenerator.uuidV4();
         await txn.update(
           'group_expenses',
@@ -723,6 +726,9 @@ abstract class IGroupLocalDataSource {
   Future<void> addGroupExpense(GroupExpense expense);
   Future<void> settleMemberBalance(String memberId, String groupId);
   Future<List<GroupMemberWithGroupModel>> getAllGroupMembers();
+  Future<GroupAccountingReport> getGroupAccountingReport(String groupId);
+  Future<MemberAccountingReport> getMemberAccountingReport(
+      {required String memberName, String? groupId});
 }
 
 /// Parameterized balance calculation for member `m` relative to current user (`?`, `?`).
@@ -762,8 +768,8 @@ class GroupLocalDataSourceImpl implements IGroupLocalDataSource {
   @override
   Future<List<GroupModel>> getGroups() async {
     final db = await appDatabase.database;
-    final results =
-        await db.rawQuery('$_groupsWithMemberCountSql ORDER BY g.created_at ASC');
+    final results = await db
+        .rawQuery('$_groupsWithMemberCountSql ORDER BY g.created_at ASC');
     return results.map((m) => GroupModel.fromMap(m)).toList();
   }
 
@@ -836,7 +842,8 @@ class GroupLocalDataSourceImpl implements IGroupLocalDataSource {
   Future<void> addGroupMember(GroupMemberModel member) async {
     final db = await appDatabase.database;
     await db.transaction((txn) async {
-      final normalizedPhone = Validators.tryNormalizePhoneE164(member.phoneE164);
+      final normalizedPhone =
+          Validators.tryNormalizePhoneE164(member.phoneE164);
       String? linkedUserId = member.linkedUserId;
       if (linkedUserId == null && normalizedPhone != null) {
         final existingLink = await txn.query(
@@ -885,7 +892,8 @@ class GroupLocalDataSourceImpl implements IGroupLocalDataSource {
     required String note,
     required String lastActivity,
   }) async {
-    final nextVersion = await _nextEntityVersion(txn, 'group_members', memberId);
+    final nextVersion =
+        await _nextEntityVersion(txn, 'group_members', memberId);
     final idemKey = IdGenerator.uuidV4();
     await txn.update(
       'group_members',
@@ -1086,4 +1094,383 @@ class GroupLocalDataSourceImpl implements IGroupLocalDataSource {
       );
     });
   }
+
+  @override
+  Future<GroupAccountingReport> getGroupAccountingReport(String groupId) async {
+    final db = await appDatabase.database;
+    final group = await getGroupById(groupId);
+    if (group == null) {
+      throw Exception('المجموعة غير موجودة');
+    }
+    final members = await getGroupMembers(groupId);
+
+    // 1. Fetch group expenses
+    final expensesRows = await db.query(
+      'group_expenses',
+      where: 'group_id = ? AND deleted_at IS NULL',
+      whereArgs: [groupId],
+      orderBy: 'date_time DESC',
+    );
+
+    final List<GroupExpense> expenses = [];
+    double totalExpensesAmount = 0.0;
+    double userPaidTotal = 0.0;
+    double othersPaidTotal = 0.0;
+
+    for (final expRow in expensesRows) {
+      final expId = expRow['id'] as String;
+      final amount = (expRow['total_amount'] as num).toDouble();
+      totalExpensesAmount += amount;
+      final payerId = expRow['payer_id'] as String;
+      if (payerId == 'user_me') {
+        userPaidTotal += amount;
+      } else {
+        othersPaidTotal += amount;
+      }
+
+      // Fetch splits for this expense
+      final splitsRows = await db.rawQuery('''
+        SELECT s.*, 
+               CASE WHEN s.member_id = 'user_me' THEN 'أنت' ELSE m.name END AS member_name
+        FROM expense_splits s
+        LEFT JOIN group_members m ON m.id = s.member_id AND m.group_id = s.group_id
+        WHERE s.expense_id = ? AND s.deleted_at IS NULL
+      ''', [expId]);
+
+      final splits = splitsRows.map((s) {
+        return ParticipantSplit(
+          memberId: s['member_id'] as String,
+          memberName: (s['member_name'] as String?) ?? 'عضو',
+          amount: (s['amount'] as num).toDouble(),
+          percentage: (s['percentage'] as num).toDouble(),
+          isPayer: (s['is_payer'] as int) == 1,
+        );
+      }).toList();
+
+      final splitMethodStr = expRow['split_method'] as String? ?? 'equal';
+      final splitMethod = SplitMethod.values.firstWhere(
+        (m) => m.name == splitMethodStr,
+        orElse: () => SplitMethod.equal,
+      );
+
+      expenses.add(GroupExpense(
+        id: expId,
+        groupId: groupId,
+        title: expRow['title'] as String,
+        totalAmount: amount,
+        payerId: payerId,
+        payerName: expRow['payer_name'] as String,
+        category: expRow['category'] as String,
+        splitMethod: splitMethod,
+        splits: splits,
+        dateTime: DateTime.parse(expRow['date_time'] as String).toLocal(),
+      ));
+    }
+
+    // 2. Fetch settlements
+    final settlementsRows = await db.rawQuery('''
+      SELECT t.*, COALESCE(m.name, 'عضو') AS member_name
+      FROM settlements t
+      LEFT JOIN group_members m ON m.id = t.member_id AND m.group_id = t.group_id
+      WHERE t.group_id = ? AND t.deleted_at IS NULL
+      ORDER BY t.date_time DESC
+    ''', [groupId]);
+
+    final settlements = settlementsRows.map((t) {
+      return GroupSettlementItem(
+        id: t['id'] as String,
+        groupId: groupId,
+        memberId: t['member_id'] as String,
+        memberName: t['member_name'] as String,
+        amount: (t['amount'] as num).toDouble(),
+        dateTime: DateTime.parse(t['date_time'] as String).toLocal(),
+      );
+    }).toList();
+
+    // 3. Compute group debt summary
+    double totalOwedToUser = 0.0;
+    int personsOwing = 0;
+    double totalUserOwes = 0.0;
+    int personsOwed = 0;
+
+    for (final m in members) {
+      if (m.balance > 0.01) {
+        totalOwedToUser += m.balance;
+        personsOwing++;
+      } else if (m.balance < -0.01) {
+        totalUserOwes += m.balance.abs();
+        personsOwed++;
+      }
+    }
+
+    final debtSummary = DebtSummary(
+      totalOwedToUser: totalOwedToUser,
+      personsOwingUser: personsOwing,
+      totalUserOwes: totalUserOwes,
+      personsUserOwes: personsOwed,
+      netPosition: totalOwedToUser - totalUserOwes,
+    );
+
+    return GroupAccountingReport(
+      group: group,
+      members: members,
+      expenses: expenses,
+      settlements: settlements,
+      debtSummary: debtSummary,
+      totalExpensesAmount: totalExpensesAmount,
+      totalExpensesCount: expenses.length,
+      userPaidTotal: userPaidTotal,
+      othersPaidTotal: othersPaidTotal,
+      generatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<MemberAccountingReport> getMemberAccountingReport({
+    required String memberName,
+    String? groupId,
+  }) async {
+    final db = await appDatabase.database;
+    final userId = await resolveCurrentUserId(db);
+    final balanceExpr = buildMemberBalanceSql();
+
+    final groupClause = groupId != null ? 'AND m.group_id = ?' : '';
+    final groupArgs = groupId != null
+        ? [userId, userId, memberName, groupId]
+        : [userId, userId, memberName];
+
+    final memberRows = await db.rawQuery('''
+      SELECT m.*, g.name AS group_name, g.type AS group_type, g.icon_name AS group_icon, $balanceExpr AS balance
+      FROM group_members m
+      JOIN groups g ON g.id = m.group_id
+      WHERE m.name = ? AND m.deleted_at IS NULL AND g.deleted_at IS NULL
+      $groupClause
+      ORDER BY g.created_at ASC
+    ''', groupArgs);
+
+    if (memberRows.isEmpty) {
+      throw Exception('لم يتم العثور على بيانات العضو');
+    }
+
+    final memberships = memberRows.map((item) {
+      return MemberGroupMembership(
+        memberId: item['id'] as String,
+        groupId: item['group_id'] as String,
+        groupName: item['group_name'] as String,
+        groupType: item['group_type'] as String,
+        groupIcon: item['group_icon'] as String,
+        balance: (item['balance'] as num).toDouble(),
+        note: item['note'] as String?,
+        lastActivity: item['last_activity'] as String?,
+      );
+    }).toList();
+
+    final memberIds = memberRows.map((r) => r['id'] as String).toList();
+    final placeholders = List.filled(memberIds.length, '?').join(',');
+
+    // 1. Expenses where user paid, and member has a split (DEBIT for member)
+    final userPaidRows = await db.rawQuery('''
+      SELECT 
+        e.id AS expense_id,
+        e.group_id,
+        g.name AS group_name,
+        e.title,
+        e.category,
+        e.total_amount,
+        e.payer_id,
+        e.payer_name,
+        e.date_time,
+        s.amount AS split_amount
+      FROM group_expenses e
+      JOIN expense_splits s ON s.expense_id = e.id AND s.deleted_at IS NULL
+      JOIN groups g ON g.id = e.group_id AND g.deleted_at IS NULL
+      WHERE e.deleted_at IS NULL
+        AND e.payer_id = 'user_me'
+        AND s.is_payer = 0
+        AND s.member_id IN ($placeholders)
+    ''', memberIds);
+
+    // 2. Expenses where member paid, and user has a split (CREDIT for member)
+    final memberPaidRows = await db.rawQuery('''
+      SELECT 
+        e.id AS expense_id,
+        e.group_id,
+        g.name AS group_name,
+        e.title,
+        e.category,
+        e.total_amount,
+        e.payer_id,
+        e.payer_name,
+        e.date_time,
+        s.amount AS split_amount
+      FROM group_expenses e
+      JOIN expense_splits s ON s.expense_id = e.id AND s.deleted_at IS NULL
+      JOIN groups g ON g.id = e.group_id AND g.deleted_at IS NULL
+      WHERE e.deleted_at IS NULL
+        AND s.member_id = 'user_me'
+        AND s.is_payer = 0
+        AND e.payer_id IN ($placeholders)
+    ''', memberIds);
+
+    // 3. Settlements involving this member
+    final settlementRows = await db.rawQuery('''
+      SELECT 
+        t.id,
+        t.group_id,
+        g.name AS group_name,
+        t.member_id,
+        t.amount,
+        t.date_time
+      FROM settlements t
+      JOIN groups g ON g.id = t.group_id AND g.deleted_at IS NULL
+      WHERE t.deleted_at IS NULL
+        AND t.member_id IN ($placeholders)
+    ''', memberIds);
+
+    final List<_RawLedgerRecord> rawItems = [];
+
+    for (final r in userPaidRows) {
+      final split = (r['split_amount'] as num).toDouble();
+      rawItems.add(_RawLedgerRecord(
+        id: r['expense_id'] as String,
+        dateTime: DateTime.parse(r['date_time'] as String).toLocal(),
+        title: r['title'] as String,
+        category: r['category'] as String,
+        groupName: r['group_name'] as String,
+        payerName: 'أنت',
+        isUserPayer: true,
+        totalExpenseAmount: (r['total_amount'] as num).toDouble(),
+        memberShare: split,
+        debit: split,
+        credit: 0.0,
+        isSettlement: false,
+        note: 'دفعتَ عنه حصته في المصروف',
+      ));
+    }
+
+    for (final r in memberPaidRows) {
+      final split = (r['split_amount'] as num).toDouble();
+      rawItems.add(_RawLedgerRecord(
+        id: r['expense_id'] as String,
+        dateTime: DateTime.parse(r['date_time'] as String).toLocal(),
+        title: r['title'] as String,
+        category: r['category'] as String,
+        groupName: r['group_name'] as String,
+        payerName: r['payer_name'] as String,
+        isUserPayer: false,
+        totalExpenseAmount: (r['total_amount'] as num).toDouble(),
+        memberShare: split,
+        debit: 0.0,
+        credit: split,
+        isSettlement: false,
+        note: 'دفع عنك حصتك في المصروف',
+      ));
+    }
+
+    for (final r in settlementRows) {
+      final amount = (r['amount'] as num).toDouble();
+      final isMemberPaidUser = amount > 0;
+      final settledAmount = amount.abs();
+
+      rawItems.add(_RawLedgerRecord(
+        id: r['id'] as String,
+        dateTime: DateTime.parse(r['date_time'] as String).toLocal(),
+        title: 'تسوية حساب مالي',
+        category: 'تسوية',
+        groupName: r['group_name'] as String,
+        payerName: isMemberPaidUser ? memberName : 'أنت',
+        isUserPayer: !isMemberPaidUser,
+        totalExpenseAmount: settledAmount,
+        memberShare: settledAmount,
+        debit: isMemberPaidUser ? 0.0 : settledAmount,
+        credit: isMemberPaidUser ? settledAmount : 0.0,
+        isSettlement: true,
+        note: isMemberPaidUser ? 'العضو سدد حسابه لك' : 'أنت سددت حسابك للعضو',
+      ));
+    }
+
+    // Sort chronologically ascending to compute running balance correctly
+    rawItems.sort((a, b) => a.dateTime.compareTo(b.dateTime));
+
+    double runningBalance = 0.0;
+    double totalDebit = 0.0;
+    double totalCredit = 0.0;
+    double totalSettled = 0.0;
+
+    final List<MemberLedgerEntry> ledgerEntries = [];
+    for (final item in rawItems) {
+      runningBalance += (item.debit - item.credit);
+      totalDebit += item.debit;
+      totalCredit += item.credit;
+      if (item.isSettlement) {
+        totalSettled += (item.debit > 0 ? item.debit : item.credit);
+      }
+
+      ledgerEntries.add(MemberLedgerEntry(
+        id: item.id,
+        dateTime: item.dateTime,
+        title: item.title,
+        category: item.category,
+        groupName: item.groupName,
+        payerName: item.payerName,
+        isUserPayer: item.isUserPayer,
+        totalExpenseAmount: item.totalExpenseAmount,
+        memberShare: item.memberShare,
+        debit: item.debit,
+        credit: item.credit,
+        runningBalance: runningBalance,
+        isSettlement: item.isSettlement,
+        note: item.note,
+      ));
+    }
+
+    final specificGroupName = groupId != null && memberships.isNotEmpty
+        ? memberships.first.groupName
+        : null;
+
+    return MemberAccountingReport(
+      memberName: memberName,
+      avatarUrl: memberRows.first['avatar_url'] as String?,
+      specificGroupName: specificGroupName,
+      memberships: memberships,
+      ledgerEntries: ledgerEntries,
+      totalDebit: totalDebit,
+      totalCredit: totalCredit,
+      totalSettled: totalSettled,
+      netBalance: runningBalance,
+      generatedAt: DateTime.now(),
+    );
+  }
+}
+
+class _RawLedgerRecord {
+  final String id;
+  final DateTime dateTime;
+  final String title;
+  final String category;
+  final String groupName;
+  final String payerName;
+  final bool isUserPayer;
+  final double totalExpenseAmount;
+  final double memberShare;
+  final double debit;
+  final double credit;
+  final bool isSettlement;
+  final String? note;
+
+  _RawLedgerRecord({
+    required this.id,
+    required this.dateTime,
+    required this.title,
+    required this.category,
+    required this.groupName,
+    required this.payerName,
+    required this.isUserPayer,
+    required this.totalExpenseAmount,
+    required this.memberShare,
+    required this.debit,
+    required this.credit,
+    required this.isSettlement,
+    this.note,
+  });
 }
