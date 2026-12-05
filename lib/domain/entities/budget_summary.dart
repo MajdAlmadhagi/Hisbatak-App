@@ -29,6 +29,9 @@ class BudgetSummary extends Equatable {
   final double monthTrending;
   final double remainingPercentage;
   final List<CategoryExpense> categories;
+  final String budgetPeriod; // 'monthly' or 'weekly'
+
+  bool get isWeekly => budgetPeriod == 'weekly';
 
   const BudgetSummary({
     required this.totalAvailable,
@@ -37,6 +40,7 @@ class BudgetSummary extends Equatable {
     required this.monthTrending,
     required this.remainingPercentage,
     required this.categories,
+    this.budgetPeriod = 'monthly',
   });
 
   @override
@@ -47,5 +51,6 @@ class BudgetSummary extends Equatable {
         monthTrending,
         remainingPercentage,
         categories,
+        budgetPeriod,
       ];
 }

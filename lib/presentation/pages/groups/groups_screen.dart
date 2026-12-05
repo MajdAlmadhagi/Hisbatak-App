@@ -12,6 +12,7 @@ import '../../widgets/debt_summary_card.dart';
 import '../../widgets/hisbatak_loader.dart';
 import '../../widgets/member_settle_card.dart';
 import '../../widgets/accounting_export_bottom_sheet.dart';
+import '../../widgets/compact_wave_app_bar.dart';
 import 'widgets/add_member_bottom_sheet.dart';
 import 'widgets/create_group_bottom_sheet.dart';
 
@@ -70,6 +71,7 @@ class GroupsScreen extends StatelessWidget {
     return Container(
       color: context.appBackground,
       child: SafeArea(
+        top: false,
         child: BlocBuilder<GroupsBloc, GroupsState>(
           builder: (context, state) {
             if (state is GroupsLoading) {
@@ -90,76 +92,46 @@ class GroupsScreen extends StatelessWidget {
     final selectedGroupId = state.selectedGroupId;
     final isDark = context.isDarkMode;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor:
-                        isDark ? AppColors.cardDark : const Color(0xFFE2E8F0),
-                    child: Icon(Iconsax.user,
-                        color: context.appTextSecondary, size: 22),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppStrings.groupsAndSplits,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: context.appTextPrimary,
-                        ),
-                      ),
-                      Text(
-                        state.selectedGroup?.name ?? 'لا توجد مجموعة نشطة',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11,
-                            color: context.appTextSecondary),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  CustomAppButton(
-                    icon: Iconsax.document_download,
-                    onPressed: () {
-
-                      if (state.selectedGroup != null) {
-                        AccountingExportBottomSheet.showForGroup(
-                          context,
-                          groupId: state.selectedGroupId,
-                          groupName: state.selectedGroup!.name,
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('الرجاء اختيار مجموعة لتصدير تقريرها'),
-                          ),
-                        );
-                      }
-                    },
-                  )
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Subheader
-          Text(
+    return Column(
+      children: [
+        CompactWaveAppBar(
+          title: AppStrings.groupsAndSplits,
+          subtitle: state.selectedGroup?.name ?? 'لا توجد مجموعة نشطة',
+          icon: Iconsax.people,
+          showBackButton: false,
+          actions: [
+            CustomAppButton(
+              hintMessage: "تصدير كشف",
+              icon: Iconsax.document_download,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              borderColor: Colors.white.withValues(alpha: 0.22),
+              foregroundColor: Colors.white,
+              onPressed: () {
+                if (state.selectedGroup != null) {
+                  AccountingExportBottomSheet.showForGroup(
+                    context,
+                    groupId: state.selectedGroupId,
+                    groupName: state.selectedGroup!.name,
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('الرجاء اختيار مجموعة لتصدير تقريرها'),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Subheader
+                Text(
             AppStrings.groupsSharedExpenses,
             style: TextStyle(
               fontSize: 13,
@@ -509,6 +481,9 @@ class GroupsScreen extends StatelessWidget {
           // const SizedBox(height: 24),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 }

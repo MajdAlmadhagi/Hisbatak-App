@@ -30,6 +30,9 @@ class BudgetCard extends StatelessWidget {
         : 0.0;
 
     final trending = summary.monthTrending;
+    final periodShort = summary.isWeekly ? 'هذا الأسبوع' : 'هذا الشهر';
+    final periodUnit = summary.isWeekly ? 'للأسبوع' : 'للشهر';
+    final periodAdj = summary.isWeekly ? 'الأسبوعية' : 'الشهرية';
     final Color trendingBg;
     final Color trendingFg;
     final IconData trendingIcon;
@@ -40,18 +43,18 @@ class BudgetCard extends StatelessWidget {
       trendingFg = const Color(0xFF005236);
       trendingIcon = Iconsax.trend_up;
       trendingText =
-          '${Formatters.formatSignedCurrency(trending, currencySymbol: activeCurrency)} هذا الشهر';
+          '${Formatters.formatSignedCurrency(trending, currencySymbol: activeCurrency)} $periodShort';
     } else if (trending < 0) {
       trendingBg = isDark ? const Color(0xFF3B1219) : const Color(0xFFFFF1F2);
       trendingFg = isDark ? const Color(0xFFF87171) : AppColors.expense;
       trendingIcon = Iconsax.trend_down;
       trendingText =
-          '${Formatters.formatSignedCurrency(trending, currencySymbol: activeCurrency)} هذا الشهر';
+          '${Formatters.formatSignedCurrency(trending, currencySymbol: activeCurrency)} $periodShort';
     } else {
       trendingBg = context.appSurfaceVariant;
       trendingFg = context.appTextSecondary;
       trendingIcon = Iconsax.minus;
-      trendingText = '0 $activeCurrency هذا الشهر';
+      trendingText = '0 $activeCurrency $periodShort';
     }
 
     final remainingColor = summary.remainingPercentage <= 15
@@ -190,7 +193,7 @@ class BudgetCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'متبقي ${summary.remainingPercentage.toStringAsFixed(1)}% للشهر',
+                'متبقي ${summary.remainingPercentage.toStringAsFixed(1)}% $periodUnit',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -226,7 +229,7 @@ class BudgetCard extends StatelessWidget {
                         side: BorderSide(color: context.appBorder),
                       ),
                       title: Text(
-                        'تفاصيل النفقات الشهرية',
+                        'تفاصيل النفقات $periodAdj',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -263,9 +266,9 @@ class BudgetCard extends StatelessWidget {
                 );
               },
               icon: const Icon(Iconsax.graph),
-              label: const Text(
-                'عرض تفاصيل النفقات الشهرية',
-                style: TextStyle(fontSize: 14),
+              label: Text(
+                'عرض تفاصيل النفقات $periodAdj',
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ),

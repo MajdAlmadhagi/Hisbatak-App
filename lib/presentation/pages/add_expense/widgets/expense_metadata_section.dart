@@ -256,8 +256,7 @@ class ExpenseTitleInput extends StatelessWidget {
         color: context.appTextPrimary,
       ),
       decoration: InputDecoration(
-        hintText:
-            isSharedBill ? 'مثال: غداء جماعي' : 'مثال: مصاريف مواصلات...',
+        hintText: isSharedBill ? 'مثال: غداء جماعي' : 'مثال: مصاريف مواصلات...',
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: context.appTextSecondary),
@@ -490,7 +489,7 @@ class ExpenseSaveButton extends StatelessWidget {
             Icon(Iconsax.document_download, size: 20, color: Colors.white),
             SizedBox(width: 8),
             Text(
-              AppStrings.saveOffline,
+              AppStrings.save,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,

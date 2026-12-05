@@ -23,14 +23,14 @@ class AppDatabase {
     return _database!;
   }
 
-  /// Initialize database and open at version 7.
+  /// Initialize database and open at version 8.
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'hisbatak_offline.db');
 
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -47,6 +47,7 @@ class AppDatabase {
       currency_symbol TEXT NOT NULL,
       monthly_budget_limit REAL NOT NULL,
       current_available REAL NOT NULL,
+      budget_period TEXT NOT NULL DEFAULT 'monthly',
       biometric_enabled INTEGER NOT NULL,
       is_dark_mode INTEGER NOT NULL,
       is_configured INTEGER NOT NULL,
@@ -209,6 +210,7 @@ class AppDatabase {
     if (oldVersion < 5) await _upgradeToV5(db);
     if (oldVersion < 6) await _upgradeToV6(db);
     if (oldVersion < 7) await _upgradeToV7(db);
+    if (oldVersion < 8) await _upgradeToV8(db);
 
     debugPrint('===========Database tables upgraded successfully============');
   }
@@ -244,10 +246,18 @@ class AppDatabase {
 
   FutureOr<void> _onOpen(Database db) async {
     await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN group_id TEXT');
-    await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
-    await _safeExecute(db, 'ALTER TABLE user_profile ADD COLUMN phone_e164 TEXT');
-    await _safeExecute(db, 'ALTER TABLE group_members ADD COLUMN phone_e164 TEXT');
-    await _safeExecute(db, 'ALTER TABLE group_members ADD COLUMN linked_user_id TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE user_profile ADD COLUMN phone_e164 TEXT');
+    await _safeExecute(
+      db,
+      "ALTER TABLE user_profile ADD COLUMN budget_period TEXT NOT NULL DEFAULT 'monthly'",
+    );
+    await _safeExecute(
+        db, 'ALTER TABLE group_members ADD COLUMN phone_e164 TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE group_members ADD COLUMN linked_user_id TEXT');
     await _safeExecute(db, _createSyncOutboxTable);
     await _safeExecute(db, _createSyncStateTable);
     await _ensureIndexes(db);
@@ -347,13 +357,15 @@ class AppDatabase {
   /// v4: Add group_id and expense_id foreign key references to transactions table.
   Future<void> _upgradeToV4(Database db) async {
     await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN group_id TEXT');
-    await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
   }
 
   /// v5: Ensure group_id and expense_id columns exist on transactions table.
   Future<void> _upgradeToV5(Database db) async {
     await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN group_id TEXT');
-    await _safeExecute(db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE transactions ADD COLUMN expense_id TEXT');
   }
 
   /// v6: Add indexes on group_members for fast cross-group member aggregation and lookups.
@@ -371,7 +383,8 @@ class AppDatabase {
   /// v7: Replace legacy `'user_me'` identity with persistent UUIDv4, add phone E.164,
   /// shadow-member linking (`linked_user_id`), versioning, idempotency keys, and outbox/sync_state tables.
   Future<void> _upgradeToV7(Database db) async {
-    await _safeExecute(db, 'ALTER TABLE user_profile ADD COLUMN phone_e164 TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE user_profile ADD COLUMN phone_e164 TEXT');
     await _safeExecute(
       db,
       "ALTER TABLE user_profile ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''",
@@ -381,8 +394,10 @@ class AppDatabase {
       'ALTER TABLE user_profile ADD COLUMN version INTEGER NOT NULL DEFAULT 1',
     );
 
-    await _safeExecute(db, 'ALTER TABLE group_members ADD COLUMN phone_e164 TEXT');
-    await _safeExecute(db, 'ALTER TABLE group_members ADD COLUMN linked_user_id TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE group_members ADD COLUMN phone_e164 TEXT');
+    await _safeExecute(
+        db, 'ALTER TABLE group_members ADD COLUMN linked_user_id TEXT');
 
     const syncTables = [
       'transactions',
@@ -430,6 +445,14 @@ class AppDatabase {
         );
       }
     }
+  }
+
+  /// v8: Add budget_period ('monthly' or 'weekly') to user_profile.
+  Future<void> _upgradeToV8(Database db) async {
+    await _safeExecute(
+      db,
+      "ALTER TABLE user_profile ADD COLUMN budget_period TEXT NOT NULL DEFAULT 'monthly'",
+    );
   }
 
   static Future<void> _insertOpeningBalance(
@@ -617,9 +640,30 @@ class AppDatabase {
     });
 
     const workMembers = [
-      ('mem_1', 'خالد العتيبي', 120.0, 'غداء العمل الأخير', 'قبل يومين', '+966501112233'),
-      ('mem_2', 'سارة الشمري', -50.0, 'طلب القهوة الأسبوعي', 'أمس', '+966504445566'),
-      ('mem_3', 'فهد الدوسري', 200.0, 'تذاكر ورشة التقنية', '12 مايو', '+966507778899'),
+      (
+        'mem_1',
+        'خالد العتيبي',
+        120.0,
+        'غداء العمل الأخير',
+        'قبل يومين',
+        '+966501112233'
+      ),
+      (
+        'mem_2',
+        'سارة الشمري',
+        -50.0,
+        'طلب القهوة الأسبوعي',
+        'أمس',
+        '+966504445566'
+      ),
+      (
+        'mem_3',
+        'فهد الدوسري',
+        200.0,
+        'تذاكر ورشة التقنية',
+        '12 مايو',
+        '+966507778899'
+      ),
       ('mem_4', 'أحمد ناصر', 0.0, 'تمت التسوية', 'الأسبوع الماضي', null),
     ];
     for (final (id, name, balance, note, lastActivity, phone) in workMembers) {

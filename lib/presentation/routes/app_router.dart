@@ -6,6 +6,7 @@ import '../pages/auth/signup_screen.dart';
 import '../pages/main_layout/main_navigation_screen.dart';
 import '../pages/onboarding/onboarding_screen.dart';
 import '../pages/profile_setup/profile_setup_screen.dart';
+import '../pages/settings/budget_settings_screen.dart';
 import '../pages/splash/splash_screen.dart';
 import '../pages/transactions/all_transactions_screen.dart';
 
@@ -66,6 +67,11 @@ class AppRouter {
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const MainNavigationScreen(initialIndex: 3),
+      ),
+      GoRoute(
+        path: '/settings/budget',
+        name: 'budget_settings',
+        builder: (context, state) => const BudgetSettingsScreen(),
       ),
       GoRoute(
         path: '/all-transactions',

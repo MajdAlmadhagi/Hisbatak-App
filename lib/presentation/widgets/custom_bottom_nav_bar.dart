@@ -29,7 +29,6 @@ class CustomBottomNavBar extends StatelessWidget {
     final activeColor = isDark ? AppColors.mintContainer : AppColors.primary;
     final inactiveColor = context.appTextMuted;
 
-
     return InkWell(
       onTap: () => onTap(index),
       borderRadius: BorderRadius.circular(12),
@@ -93,7 +92,7 @@ class CustomBottomNavBar extends StatelessWidget {
           // 2. Groups (Index 1)
           _buildNavItem(
             context: context,
-            icon: Iconsax.profile_2user,
+            icon: Iconsax.people,
             label: 'المجموعات',
             index: 1,
           ),
@@ -135,7 +134,7 @@ class CustomBottomNavBar extends StatelessWidget {
           // 4. Members / Users (Index 2 - beside Groups across Center FAB)
           _buildNavItem(
             context: context,
-            icon: Iconsax.people,
+            icon: Iconsax.profile_2user,
             label: 'الأعضاء',
             index: 2,
           ),

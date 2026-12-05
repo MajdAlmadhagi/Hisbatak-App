@@ -181,7 +181,7 @@ class AppStrings {
   static const String groupAbhaTrip = 'رحلة أبها';
   static const String newGroup = 'مجموعة جديدة';
   static const String groupMembersAndSettlements = 'أعضاء المجموعة والتسويات';
-  static const String settleAccount = 'تسوية الحساب';
+  static const String settleAccount = 'تسوية';
   static const String youOweHer = 'أنتَ مَدين بمبلغ';
   static const String heOwesYou = 'يَدين لك بمبلغ';
   static const String balancedAccount = 'الحساب متوازن (0 ر.س)';
@@ -252,7 +252,7 @@ class AppStrings {
   static const String splitEqually = 'بالتساوي';
   static const String splitByPercentage = 'بالنسبة %';
   static const String splitCustom = 'مخصص';
-  static const String saveOffline = 'حفظ محلياً دون اتصال 💾';
+  static const String saveOffline = 'حفظ محلياً دون اتصال';
   static const String save = 'حفظ';
   static const String readyForSyncFooter =
       '● جاهز للمزامنة فور عودة الاتصال بشبكة الإنترنت';
@@ -276,7 +276,8 @@ class AppStrings {
   static const String budgetAlerts = 'تنبيهات تجاوز الميزانية';
   static const String budgetAlertsSub = 'إشعارات صوتية واهتزازية فور تخطي 80%';
   static const String fingerprint = 'قفل التطبيق بالرمز السري / البصمة';
-  static const String fingerprintSub = 'حماية الوصول السريع محلياً بالرمز السري';
+  static const String fingerprintSub =
+      'حماية الوصول السريع محلياً بالرمز السري';
   static const String dataPrivacyManagement = 'إدارة البيانات والخصوصية';
   static const String exportAllPdf = 'تصدير كشف الحساب (CSV)';
   static const String exportAllPdfSub =

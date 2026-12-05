@@ -59,13 +59,13 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
         TextEditingController(text: widget.item.groupName ?? '');
     _newMemberController = TextEditingController();
     _selectedType = widget.item.type;
-    _selectedCategory = _categories.any((c) => c['name'] == widget.item.category)
-        ? widget.item.category
-        : _categories.first['name']!;
-    _selectedPaymentMethod =
-        _paymentMethods.contains(widget.item.paymentMethod)
-            ? widget.item.paymentMethod
-            : _paymentMethods.first;
+    _selectedCategory =
+        _categories.any((c) => c['name'] == widget.item.category)
+            ? widget.item.category
+            : _categories.first['name']!;
+    _selectedPaymentMethod = _paymentMethods.contains(widget.item.paymentMethod)
+        ? widget.item.paymentMethod
+        : _paymentMethods.first;
     _memberNames = List.from(widget.item.memberNames);
   }
 
@@ -506,7 +506,8 @@ class _DropdownCard extends StatelessWidget {
           value: value,
           isExpanded: true,
           dropdownColor: context.appCardBackground,
-          icon: Icon(Iconsax.arrow_down_1, color: context.appTextPrimary),
+          icon: Icon(Icons.keyboard_arrow_down_rounded,
+              color: context.appTextPrimary),
           items: items.map((item) {
             return DropdownMenuItem<String>(
               value: item,

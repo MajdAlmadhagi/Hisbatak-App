@@ -24,8 +24,9 @@ class ExpenseDonutChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeCurrency = currencySymbol ?? context.watchCurrencySymbol();
-    final activeCategories =
-        categories.where((cat) => cat.amount > 0 || cat.percentage > 0).toList();
+    final activeCategories = categories
+        .where((cat) => cat.amount > 0 || cat.percentage > 0)
+        .toList();
     final currentMonthLabel = Formatters.formatArabicMonthYear(DateTime.now());
 
     return Container(
@@ -44,22 +45,31 @@ class ExpenseDonutChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(Iconsax.chart_2, size: 20, color: context.appTextPrimary),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppStrings.monthlyExpenseDistribution,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: context.appTextPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(Iconsax.chart_2,
+                        size: 20, color: context.appTextPrimary),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        AppStrings.monthlyExpenseDistribution,
+                        // overflow: TextOverflow.ellipsis,
+                        // maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: context.appTextPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: context.appSurfaceVariant,
                   borderRadius: BorderRadius.circular(10),

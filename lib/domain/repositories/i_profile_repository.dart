@@ -8,6 +8,10 @@ import '../entities/user_profile.dart';
 abstract class IProfileRepository {
   Future<UserProfile> getUserProfile();
   Future<void> saveUserProfile(UserProfile profile);
+  Future<UserProfile> updateBudgetSettings({
+    required double budgetLimit,
+    required String budgetPeriod,
+  });
   Future<void> updateBiometricSetting(bool enabled);
   Future<void> updateDarkModeSetting(bool isDark);
   Future<bool> isDarkMode();

@@ -13,9 +13,12 @@ class UserProfile extends Equatable {
   final String currencySymbol;
   final double monthlyBudgetLimit;
   final double currentAvailable;
+  final String budgetPeriod; // 'monthly' or 'weekly'
   final bool biometricEnabled;
   final bool isDarkMode;
   final bool isConfigured;
+
+  bool get isWeeklyBudget => budgetPeriod == 'weekly';
 
   const UserProfile({
     required this.id,
@@ -26,6 +29,7 @@ class UserProfile extends Equatable {
     required this.currencySymbol,
     required this.monthlyBudgetLimit,
     required this.currentAvailable,
+    this.budgetPeriod = 'monthly',
     required this.biometricEnabled,
     required this.isDarkMode,
     required this.isConfigured,
@@ -40,6 +44,7 @@ class UserProfile extends Equatable {
     String? currencySymbol,
     double? monthlyBudgetLimit,
     double? currentAvailable,
+    String? budgetPeriod,
     bool? biometricEnabled,
     bool? isDarkMode,
     bool? isConfigured,
@@ -53,6 +58,7 @@ class UserProfile extends Equatable {
       currencySymbol: currencySymbol ?? this.currencySymbol,
       monthlyBudgetLimit: monthlyBudgetLimit ?? this.monthlyBudgetLimit,
       currentAvailable: currentAvailable ?? this.currentAvailable,
+      budgetPeriod: budgetPeriod ?? this.budgetPeriod,
       biometricEnabled: biometricEnabled ?? this.biometricEnabled,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       isConfigured: isConfigured ?? this.isConfigured,
@@ -69,6 +75,7 @@ class UserProfile extends Equatable {
         currencySymbol,
         monthlyBudgetLimit,
         currentAvailable,
+        budgetPeriod,
         biometricEnabled,
         isDarkMode,
         isConfigured,

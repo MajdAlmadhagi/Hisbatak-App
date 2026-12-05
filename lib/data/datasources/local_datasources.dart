@@ -13,9 +13,35 @@ import '../../domain/entities/accounting_report_entity.dart';
 abstract class IProfileLocalDataSource {
   Future<UserProfileModel> getUserProfile();
   Future<void> saveUserProfile(UserProfileModel profile);
+  Future<UserProfileModel> updateBudgetSettings({
+    required double budgetLimit,
+    required String budgetPeriod,
+  });
 
   /// Clear all user data from device database.
   Future<void> clearAllData();
+}
+
+/// Computes UTC ISO-8601 [start, end) bounds for `'weekly'` (Saturday-Friday)
+/// or `'monthly'` (1st of month - 1st of next month) in local calendar time.
+(String, String) _budgetPeriodBoundsUtc(String period, [DateTime? reference]) {
+  final target = reference ?? DateTime.now();
+  if (period == 'weekly') {
+    final daysSinceSaturday = (target.weekday - DateTime.saturday + 7) % 7;
+    final startLocal =
+        DateTime(target.year, target.month, target.day - daysSinceSaturday);
+    final endLocal = startLocal.add(const Duration(days: 7));
+    return (
+      startLocal.toUtc().toIso8601String(),
+      endLocal.toUtc().toIso8601String(),
+    );
+  }
+  final startLocal = DateTime(target.year, target.month, 1);
+  final endLocal = DateTime(target.year, target.month + 1, 1);
+  return (
+    startLocal.toUtc().toIso8601String(),
+    endLocal.toUtc().toIso8601String(),
+  );
 }
 
 /// Resolves the active local user id from `user_profile` (falls back to `'user_me'` before onboarding).
@@ -199,6 +225,108 @@ class ProfileLocalDataSourceImpl implements IProfileLocalDataSource {
   }
 
   @override
+  Future<UserProfileModel> updateBudgetSettings({
+    required double budgetLimit,
+    required String budgetPeriod,
+  }) async {
+    final db = await appDatabase.database;
+    final normalizedPeriod = budgetPeriod == 'weekly' ? 'weekly' : 'monthly';
+    final (startUtc, endUtc) = _budgetPeriodBoundsUtc(normalizedPeriod);
+
+    return await db.transaction((txn) async {
+      final existing = await txn.query('user_profile', limit: 1);
+      final totals = await txn.rawQuery(
+        '''
+        SELECT
+          COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) AS spent,
+          COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) AS income
+        FROM transactions
+        WHERE deleted_at IS NULL
+          AND date_time >= ?
+          AND date_time < ?
+        ''',
+        [startUtc, endUtc],
+      );
+
+      final spent = (totals.first['spent'] as num?)?.toDouble() ?? 0.0;
+      final income = (totals.first['income'] as num?)?.toDouble() ?? 0.0;
+      final newAvailable = budgetLimit - spent + income;
+      final now = _nowUtc();
+
+      if (existing.isEmpty) {
+        final id = _getOrCreateGuestUuid();
+        final model = UserProfileModel(
+          id: id,
+          fullName: '',
+          email: '',
+          currencyCode: 'YER',
+          currencySymbol: 'ر.ي',
+          monthlyBudgetLimit: budgetLimit,
+          currentAvailable: newAvailable,
+          budgetPeriod: normalizedPeriod,
+          biometricEnabled: false,
+          isDarkMode: false,
+          isConfigured: false,
+        );
+        final row = {
+          ...model.toMap(),
+          'updated_at': now,
+          'version': 1,
+        };
+        await txn.insert('user_profile', row);
+        await _enqueueOutbox(
+          txn,
+          entityType: 'user_profile',
+          entityId: id,
+          operation: 'upsert',
+          payload: row,
+          idempotencyKey: IdGenerator.uuidV4(),
+        );
+        return model;
+      }
+
+      final current = UserProfileModel.fromMap(existing.first);
+      final existingVersion = (existing.first['version'] as int?) ?? 1;
+      final nextVersion = existingVersion + 1;
+      final updated = UserProfileModel(
+        id: current.id,
+        fullName: current.fullName,
+        email: current.email,
+        phoneE164: current.phoneE164,
+        currencyCode: current.currencyCode,
+        currencySymbol: current.currencySymbol,
+        monthlyBudgetLimit: budgetLimit,
+        currentAvailable: newAvailable,
+        budgetPeriod: normalizedPeriod,
+        biometricEnabled: current.biometricEnabled,
+        isDarkMode: current.isDarkMode,
+        isConfigured: current.isConfigured,
+      );
+
+      final row = {
+        ...updated.toMap(),
+        'updated_at': now,
+        'version': nextVersion,
+      };
+      await txn.update(
+        'user_profile',
+        row,
+        where: 'id = ?',
+        whereArgs: [current.id],
+      );
+      await _enqueueOutbox(
+        txn,
+        entityType: 'user_profile',
+        entityId: current.id,
+        operation: 'upsert',
+        payload: row,
+        idempotencyKey: IdGenerator.uuidV4(),
+      );
+      return updated;
+    });
+  }
+
+  @override
   Future<void> clearAllData() async {
     final db = await appDatabase.database;
     await db.transaction((txn) async {
@@ -223,9 +351,18 @@ abstract class IBudgetLocalDataSource {
   Future<void> updateTransaction(TransactionModel transaction);
   Future<void> deleteTransaction(String id);
   Future<double> getTotalExpenses();
-  Future<double> getMonthlyExpensesTotal({DateTime? month});
-  Future<double> getMonthlyIncomeTotal({DateTime? month});
-  Future<List<CategoryExpense>> getMonthlyCategoryExpenses({DateTime? month});
+  Future<double> getMonthlyExpensesTotal({
+    DateTime? month,
+    String period = 'monthly',
+  });
+  Future<double> getMonthlyIncomeTotal({
+    DateTime? month,
+    String period = 'monthly',
+  });
+  Future<List<CategoryExpense>> getMonthlyCategoryExpenses({
+    DateTime? month,
+    String period = 'monthly',
+  });
 }
 
 /// Concrete SQLite implementation for Budget Data Source (DIP)
@@ -259,15 +396,6 @@ class BudgetLocalDataSourceImpl implements IBudgetLocalDataSource {
     0xFFEC4899,
     0xFF8B5CF6,
   ];
-
-  (String, String) _monthBoundsUtc(DateTime? month) {
-    final target = month ?? DateTime.now();
-    final start =
-        DateTime(target.year, target.month, 1).toUtc().toIso8601String();
-    final end =
-        DateTime(target.year, target.month + 1, 1).toUtc().toIso8601String();
-    return (start, end);
-  }
 
   @override
   Future<List<TransactionModel>> getTransactions({int? limit}) async {
@@ -607,9 +735,12 @@ class BudgetLocalDataSourceImpl implements IBudgetLocalDataSource {
   }
 
   @override
-  Future<double> getMonthlyExpensesTotal({DateTime? month}) async {
+  Future<double> getMonthlyExpensesTotal({
+    DateTime? month,
+    String period = 'monthly',
+  }) async {
     final db = await appDatabase.database;
-    final (startUtc, endUtc) = _monthBoundsUtc(month);
+    final (startUtc, endUtc) = _budgetPeriodBoundsUtc(period, month);
     final results = await db.rawQuery(
       '''
       SELECT COALESCE(SUM(amount), 0) AS total
@@ -628,9 +759,12 @@ class BudgetLocalDataSourceImpl implements IBudgetLocalDataSource {
   }
 
   @override
-  Future<double> getMonthlyIncomeTotal({DateTime? month}) async {
+  Future<double> getMonthlyIncomeTotal({
+    DateTime? month,
+    String period = 'monthly',
+  }) async {
     final db = await appDatabase.database;
-    final (startUtc, endUtc) = _monthBoundsUtc(month);
+    final (startUtc, endUtc) = _budgetPeriodBoundsUtc(period, month);
     final results = await db.rawQuery(
       '''
       SELECT COALESCE(SUM(amount), 0) AS total
@@ -651,10 +785,11 @@ class BudgetLocalDataSourceImpl implements IBudgetLocalDataSource {
   @override
   Future<List<CategoryExpense>> getMonthlyCategoryExpenses({
     DateTime? month,
+    String period = 'monthly',
   }) async {
     final db = await appDatabase.database;
     final userId = await resolveCurrentUserId(db);
-    final (startUtc, endUtc) = _monthBoundsUtc(month);
+    final (startUtc, endUtc) = _budgetPeriodBoundsUtc(period, month);
 
     final rows = await db.rawQuery(
       '''

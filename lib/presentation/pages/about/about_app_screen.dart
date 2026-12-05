@@ -5,6 +5,8 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/compact_wave_app_bar.dart';
+import '../../widgets/custom_app_button.dart';
 import 'widgets/about_action_tiles.dart';
 import 'widgets/about_dialogs_sheets.dart';
 import 'widgets/about_hero_card.dart';
@@ -122,48 +124,24 @@ class _AboutAppScreenState extends State<AboutAppScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.appBackground,
-      appBar: AppBar(
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.chevron_left,
-            color: context.appTextPrimary,
-            size: 30,
-          ),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/settings');
-            }
-          },
-        ),
-        title: Text(
-          AppStrings.aboutAppTitle,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: context.appTextPrimary,
-          ),
-        ),
+      appBar: CompactWaveAppBar(
+        title: AppStrings.aboutAppTitle,
+        // icon: Iconsax.info_circle,
+        onBackPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/settings');
+          }
+        },
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: InkWell(
-              onTap: _handleShareApp,
-              customBorder: const CircleBorder(),
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: AppColors.emerald.withValues(alpha: 0.1),
-                child: const Icon(
-                  Iconsax.share,
-                  color: AppColors.emerald,
-                  size: 19,
-                ),
-              ),
-            ),
+          CustomAppButton(
+            hintMessage: 'مشاركة التطبيق',
+            icon: Iconsax.share,
+            backgroundColor: Colors.white.withValues(alpha: 0.12),
+            borderColor: Colors.white.withValues(alpha: 0.22),
+            foregroundColor: Colors.white,
+            onPressed: _handleShareApp,
           ),
         ],
       ),

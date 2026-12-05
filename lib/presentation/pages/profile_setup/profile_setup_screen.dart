@@ -16,6 +16,7 @@ import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../bloc/theme/theme_cubit.dart';
+import '../../widgets/budget_period_selector.dart';
 
 /// [ProfileSetupScreen] configures user identity, currency, monthly budget,
 /// optional normalized phone, avatar color/initials, and optional quick PIN lock.
@@ -35,6 +36,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final TextEditingController _pinController = TextEditingController();
 
   String _selectedCurrency = 'YER';
+  String _selectedBudgetPeriod = 'monthly';
   bool _enablePinLock = false;
   int _selectedAvatarColorIndex = 0;
 
@@ -70,6 +72,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         if (p.monthlyBudgetLimit > 0) {
           _budgetController.text = p.monthlyBudgetLimit.toStringAsFixed(0);
         }
+        _selectedBudgetPeriod = p.budgetPeriod;
         if (_currencies.any((c) => c['code'] == p.currencyCode)) {
           _selectedCurrency = p.currencyCode;
         }
@@ -169,14 +172,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       currencySymbol: currencyInfo['symbol']!,
       monthlyBudgetLimit: monthlyBudget,
       currentAvailable: monthlyBudget,
+      budgetPeriod: _selectedBudgetPeriod,
       biometricEnabled: _enablePinLock,
       isDarkMode: isDarkNow,
       isConfigured: true,
     );
 
-    await context.read<ProfileBloc>().saveProfileUseCase(profile);
+    final profileBloc = context.read<ProfileBloc>();
+    await profileBloc.saveProfileUseCase(profile);
+    // Recalculate currentAvailable realistically against any existing period transactions.
+    await profileBloc.profileRepository.updateBudgetSettings(
+      budgetLimit: monthlyBudget,
+      budgetPeriod: _selectedBudgetPeriod,
+    );
     if (!mounted) return;
-    context.read<ProfileBloc>().add(LoadProfileEvent());
+    profileBloc.add(LoadProfileEvent());
     try {
       context.read<BudgetBloc>().add(LoadBudgetDashboardEvent());
     } catch (_) {}
@@ -334,9 +344,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
                 const SizedBox(height: 10),
 
+                BudgetPeriodSelector(
+                  selectedPeriod: _selectedBudgetPeriod,
+                  onChanged: (period) {
+                    setState(() => _selectedBudgetPeriod = period);
+                  },
+                ),
+                const SizedBox(height: 10),
+
                 CustomTextFormFieldCard(
                   controller: _budgetController,
-                  label: 'حد الميزانية الشهرية (${currencySymbolPreview()})',
+                  label: _selectedBudgetPeriod == 'weekly'
+                      ? 'حد الميزانية الأسبوعية (${currencySymbolPreview()})'
+                      : 'حد الميزانية الشهرية (${currencySymbolPreview()})',
                   icon: Iconsax.wallet_money,
                   keyboardType: TextInputType.number,
                 ),

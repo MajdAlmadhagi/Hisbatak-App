@@ -164,12 +164,12 @@ class MemberSettleCard extends StatelessWidget {
                       color: context.appTextSecondary,
                     ),
                   ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 7),
                 if (member.note != null || member.lastActivity != null)
                   Text(
                     '${member.note ?? ''} • ${member.lastActivity ?? ''}',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       color: context.appTextMuted,
                     ),
                   ),

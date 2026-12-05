@@ -25,6 +25,7 @@ import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../bloc/theme/theme_cubit.dart';
+import '../../widgets/compact_wave_app_bar.dart';
 import '../../widgets/profile_qr_code_widget.dart';
 import '../../widgets/report_export_sheet.dart';
 import '../../widgets/settings_item_tile.dart';
@@ -564,28 +565,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       color: context.appBackground,
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Bar
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    AppStrings.settingsAndPreferences,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: context.appTextPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Profile Card
+        top: false,
+        child: Column(
+          children: [
+            const CompactWaveAppBar(
+              title: AppStrings.settingsAndPreferences,
+              icon: Iconsax.setting_2,
+              showBackButton: false,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Profile Card
               BlocBuilder<ProfileBloc, ProfileState>(
                 builder: (context, state) {
                   final profile =
@@ -857,6 +852,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
 
+              // Income / Budget Period & Limit
+              BlocBuilder<ProfileBloc, ProfileState>(
+                builder: (context, profileState) {
+                  final profile = profileState is ProfileLoaded
+                      ? profileState.profile
+                      : null;
+                  final periodText =
+                      (profile?.isWeeklyBudget ?? false) ? 'أسبوعي' : 'شهري';
+                  final limitText = profile != null &&
+                          profile.monthlyBudgetLimit > 0
+                      ? '${profile.monthlyBudgetLimit.toStringAsFixed(0)} ${profile.currencySymbol} • $periodText'
+                      : periodText;
+                  return SettingsItemTile(
+                    icon: Iconsax.wallet_money,
+                    title: 'الميزانية والدخل',
+                    subtitle: 'تحديد الميزانية الشهرية أو الأسبوعية',
+                    onTap: () => context.push('/settings/budget'),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.emerald.withValues(alpha: 0.2)
+                            : AppColors.mintSoft,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        limitText,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? AppColors.mintContainer
+                              : AppColors.emerald,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+
               // Main Currency Picker Tile
               BlocBuilder<ProfileBloc, ProfileState>(
                 builder: (context, profileState) {
@@ -1078,6 +1116,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
             ],
           ),
+        ),
+            ),
+          ],
         ),
       ),
     );

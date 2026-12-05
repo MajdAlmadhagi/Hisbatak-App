@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/group_entity.dart';
 import '../../bloc/groups/groups_bloc.dart';
+import '../../widgets/compact_wave_app_bar.dart';
+import '../../widgets/custom_app_button.dart';
 import '../../widgets/hisbatak_loader.dart';
 import 'widgets/add_member_to_other_group_modal.dart';
 import 'widgets/consolidated_member_card.dart';
@@ -95,6 +97,7 @@ class _AllMembersScreenState extends State<AllMembersScreen> {
     return Container(
       color: context.appBackground,
       child: SafeArea(
+        top: false,
         child: BlocBuilder<GroupsBloc, GroupsState>(
           builder: (context, state) {
             if (state is GroupsLoading) {
@@ -156,119 +159,39 @@ class _AllMembersScreenState extends State<AllMembersScreen> {
     }
     final netReceivables = totalOwedToUser - totalUserOwes;
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        context.read<GroupsBloc>().add(LoadGroupsEvent());
-      },
-      color: isDark ? AppColors.emerald : AppColors.primary,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Top Bar / Screen Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.emerald.withValues(alpha: 0.18)
-                            : AppColors.mintFixed,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? AppColors.emerald.withValues(alpha: 0.3)
-                              : AppColors.primary.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Icon(
-                        Iconsax.people,
-                        color: isDark
-                            ? AppColors.mintContainer
-                            : AppColors.primary,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.membersScreenTitle,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: context.appTextPrimary,
-                          ),
-                        ),
-                        Text(
-                          '${allMembers.length} ${AppStrings.uniqueMembersStat} عبر ${allGroups.length} مجموعات',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: context.appTextSecondary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-
-                // Quick Add Member Button
-                InkWell(
-                  onTap: () => _showAddMemberModal(context, allGroups),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.emerald.withValues(alpha: 0.2)
-                          : AppColors.mintFixed,
-                      borderRadius: BorderRadius.circular(9),
-                      // border: Border.all(
-                      //   color: isDark
-                      //       ? AppColors.emerald.withValues(alpha: 0.4)
-                      //       : AppColors.primary.withValues(alpha: 0.25),
-                      // ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.add,
-                          size: 16,
-                          color: isDark
-                              ? AppColors.mintContainer
-                              : AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          AppStrings.addNewMemberQuick,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.mintContainer
-                                : AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return Column(
+      children: [
+        CompactWaveAppBar(
+          title: AppStrings.membersScreenTitle,
+          subtitle:
+              '${allMembers.length} ${AppStrings.uniqueMembersStat} عبر ${allGroups.length} مجموعات',
+          icon: Iconsax.people,
+          showBackButton: false,
+          actions: [
+            CustomAppButton(
+              hintMessage: AppStrings.addNewMemberQuick,
+              icon: Icons.add,
+              text: AppStrings.addNewMemberQuick,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              borderColor: Colors.white.withValues(alpha: 0.22),
+              foregroundColor: Colors.white,
+              onPressed: () => _showAddMemberModal(context, allGroups),
             ),
-
-            const SizedBox(height: 16),
-
-            // 2. Summary KPI Cards
+          ],
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              context.read<GroupsBloc>().add(LoadGroupsEvent());
+            },
+            color: isDark ? AppColors.emerald : AppColors.primary,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 2. Summary KPI Cards
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -450,7 +373,7 @@ class _AllMembersScreenState extends State<AllMembersScreen> {
                   hintStyle:
                       TextStyle(fontSize: 12, color: context.appTextMuted),
                   prefixIcon: Icon(
-                    Iconsax.search_normal,
+                    Icons.search_rounded,
                     size: 18,
                     color: context.appTextSecondary,
                   ),
@@ -625,6 +548,9 @@ class _AllMembersScreenState extends State<AllMembersScreen> {
           ],
         ),
       ),
+    ),
+        ),
+      ],
     );
   }
 

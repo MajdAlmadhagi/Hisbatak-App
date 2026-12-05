@@ -50,6 +50,7 @@ class ProfileRepositoryImpl implements IProfileRepository {
       currencySymbol: profile.currencySymbol,
       monthlyBudgetLimit: profile.monthlyBudgetLimit,
       currentAvailable: profile.currentAvailable,
+      budgetPeriod: profile.budgetPeriod,
       biometricEnabled: profile.biometricEnabled,
       isDarkMode: profile.isDarkMode,
       isConfigured: profile.isConfigured,
@@ -59,6 +60,23 @@ class ProfileRepositoryImpl implements IProfileRepository {
       await preferencesDataSource.setDarkMode(profile.isDarkMode);
       await preferencesDataSource.setBiometricEnabled(profile.biometricEnabled);
     }
+  }
+
+  @override
+  Future<UserProfile> updateBudgetSettings({
+    required double budgetLimit,
+    required String budgetPeriod,
+  }) async {
+    final updated = await localDataSource.updateBudgetSettings(
+      budgetLimit: budgetLimit,
+      budgetPeriod: budgetPeriod,
+    );
+    final isDark = await preferencesDataSource.isDarkMode();
+    final biometric = await preferencesDataSource.isBiometricEnabled();
+    return updated.copyWith(
+      isDarkMode: isDark,
+      biometricEnabled: biometric,
+    );
   }
 
   @override
@@ -113,26 +131,36 @@ class BudgetRepositoryImpl implements IBudgetRepository {
   @override
   Future<BudgetSummary> getBudgetSummary() async {
     final profile = await profileDataSource.getUserProfile();
+    final period = profile.budgetPeriod;
     final now = DateTime.now();
-    final monthlySpent = await localDataSource.getMonthlyExpensesTotal(month: now);
-    final monthlyIncome = await localDataSource.getMonthlyIncomeTotal(month: now);
-    final categories =
-        await localDataSource.getMonthlyCategoryExpenses(month: now);
+    final periodSpent = await localDataSource.getMonthlyExpensesTotal(
+      month: now,
+      period: period,
+    );
+    final periodIncome = await localDataSource.getMonthlyIncomeTotal(
+      month: now,
+      period: period,
+    );
+    final categories = await localDataSource.getMonthlyCategoryExpenses(
+      month: now,
+      period: period,
+    );
 
     final available = profile.currentAvailable;
     final limit = profile.monthlyBudgetLimit;
     final remainingPercent = limit > 0
-        ? (((limit - monthlySpent) / limit) * 100.0).clamp(0.0, 100.0)
+        ? (((limit - periodSpent) / limit) * 100.0).clamp(0.0, 100.0)
         : 0.0;
-    final monthTrending = monthlyIncome - monthlySpent;
+    final periodTrending = periodIncome - periodSpent;
 
     return BudgetSummary(
       totalAvailable: available,
-      totalSpent: monthlySpent,
+      totalSpent: periodSpent,
       budgetLimit: limit,
-      monthTrending: monthTrending,
+      monthTrending: periodTrending,
       remainingPercentage: double.parse(remainingPercent.toStringAsFixed(1)),
       categories: categories,
+      budgetPeriod: period,
     );
   }
 

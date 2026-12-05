@@ -168,53 +168,64 @@ class ConsolidatedMemberCard extends StatelessWidget {
                 ),
               ),
 
-              // Balance Status Badge
+              // Account Statement Button (Header)
               Column(
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: badgeBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: owesUser
-                            ? (isDark
-                                ? AppColors.emerald.withValues(alpha: 0.4)
-                                : AppColors.income.withValues(alpha: 0.2))
-                            : (userOwes
-                                ? (isDark
-                                    ? AppColors.expense.withValues(alpha: 0.4)
-                                    : AppColors.expense.withValues(alpha: 0.2))
-                                : context.appBorder),
+                  Tooltip(
+                    message: "كشف حساب",
+                    child: InkWell(
+                      onTap: () {
+                        AccountingExportBottomSheet.showForMember(
+                          context,
+                          memberName: member.name,
+                          memberships: member.memberships,
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: context.appSurfaceVariant,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: context.appBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Iconsax.document_download,
+                              size: 21,
+                              color: context.appTextPrimary,
+                            ),
+                            // const SizedBox(width: 5),
+                            // Text(
+                            //   'كشف حساب',
+                            //   style: TextStyle(
+                            //     fontSize: 11,
+                            //     fontWeight: FontWeight.bold,
+                            //     color: context.appTextPrimary,
+                            //   ),
+                            // ),
+                          ],
+                        ),
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          isBalanced
-                              ? '0 $activeCurrency'
-                              : Formatters.formatSignedCurrency(
-                                  member.totalBalance,
-                                  currencySymbol: activeCurrency),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: badgeText,
-                          ),
-                        ),
-                        Text(
-                          badgeLabel,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: badgeText.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
+                  TextButton.icon(
+                    // icon:Icons.sync_rounded ,
+                    icon: Icon(
+                      Icons.cloud_sync_outlined,
+                      color: AppColors.emerald,
+                    ),
+
+                    onPressed: () {},
+                    label: Text('مزامنة',
+                        style: TextStyle(
+                            color: AppColors.emerald,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold)),
+                  )
                 ],
               ),
             ],
@@ -300,148 +311,189 @@ class ConsolidatedMemberCard extends StatelessWidget {
             }).toList(),
           ),
 
+          if (!canAddToMoreGroups) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: context.appSurfaceVariant,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Iconsax.tick_circle, size: 13, color: AppColors.income),
+                  const SizedBox(width: 5),
+                  Text(
+                    AppStrings.memberAlreadyInAll,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: context.appTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           const SizedBox(height: 14),
           Divider(color: context.appBorder.withValues(alpha: 0.7), height: 1),
           const SizedBox(height: 10),
 
-          // 3. Quick Action: Add To Another Group Button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (member.memberships
-                  .any((m) => m.note != null && m.note!.isNotEmpty)) ...[
-                Text(
-                  ' الفاتورة : ',
-                  style: TextStyle(
-                    fontSize: 10.6,
-                    fontWeight: FontWeight.w700,
-                    color: context.appTextPrimary,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    member.memberships.firstWhere((m) => m.note != null).note ??
-                        '',
-                    style: TextStyle(
-                      fontSize: 10.6,
-                      fontWeight: FontWeight.w700,
-                      color: context.appTextPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                )
-              ] else
-                const Spacer(),
-              // Statement / PDF Report Button
-              InkWell(
-                onTap: () {
-                  AccountingExportBottomSheet.showForMember(
-                    context,
-                    memberName: member.name,
-                    memberships: member.memberships,
-                  );
-                },
+          // 3. Optional Note Row + Organized Footer Actions
+          if (member.memberships
+              .any((m) => m.note != null && m.note!.trim().isNotEmpty)) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: context.appSurfaceVariant.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(10),
-                child: Container(
+                border: Border.all(
+                  color: context.appBorder.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Iconsax.note_1,
+                    size: 14,
+                    color: context.appTextSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'الفاتورة: ',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: context.appTextSecondary,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      member.memberships
+                              .firstWhere(
+                                (m) =>
+                                    m.note != null && m.note!.trim().isNotEmpty,
+                              )
+                              .note ??
+                          '',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: context.appTextPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                // Balance Status Badge (Footer)
+                Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  margin: const EdgeInsets.only(left: 6),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: context.appSurfaceVariant,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: context.appBorder),
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: owesUser
+                          ? (isDark
+                              ? AppColors.emerald.withValues(alpha: 0.4)
+                              : AppColors.income.withValues(alpha: 0.2))
+                          : (userOwes
+                              ? (isDark
+                                  ? AppColors.expense.withValues(alpha: 0.4)
+                                  : AppColors.expense.withValues(alpha: 0.2))
+                              : context.appBorder),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Iconsax.document_download,
-                        size: 14,
-                        color: context.appTextPrimary,
-                      ),
-                      const SizedBox(width: 4),
                       Text(
-                        'كشف حساب',
+                        isBalanced
+                            ? '0 $activeCurrency'
+                            : Formatters.formatSignedCurrency(
+                                member.totalBalance,
+                                currencySymbol: activeCurrency,
+                              ),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: context.appTextPrimary,
+                          color: badgeText,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        badgeLabel,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: badgeText.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              if (canAddToMoreGroups)
-                InkWell(
-                  onTap: onAddToGroup,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.emerald.withValues(alpha: 0.16)
-                          : AppColors.mintFixed,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
+                if (canAddToMoreGroups)
+                  InkWell(
+                    onTap: onAddToGroup,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
                         color: isDark
-                            ? AppColors.emerald.withValues(alpha: 0.4)
-                            : AppColors.primary.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Iconsax.user_add,
-                          size: 15,
+                            ? AppColors.emerald.withValues(alpha: 0.16)
+                            : AppColors.mintFixed,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
                           color: isDark
-                              ? AppColors.mintContainer
-                              : AppColors.primary,
+                              ? AppColors.emerald.withValues(alpha: 0.4)
+                              : AppColors.primary.withValues(alpha: 0.3),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          AppStrings.addToAnotherGroup,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Iconsax.user_add,
+                            size: 15,
                             color: isDark
                                 ? AppColors.mintContainer
                                 : AppColors.primary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            AppStrings.addToAnotherGroup,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.mintContainer
+                                  : AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                )
-              else
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: context.appSurfaceVariant,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Iconsax.tick_circle,
-                          size: 13, color: AppColors.income),
-                      const SizedBox(width: 5),
-                      Text(
-                        AppStrings.memberAlreadyInAll,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: context.appTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

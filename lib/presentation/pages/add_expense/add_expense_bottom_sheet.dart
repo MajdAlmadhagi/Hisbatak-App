@@ -59,8 +59,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
   String _resolveUserId() {
     try {
       final profileState = context.read<ProfileBloc>().state;
-      if (profileState is ProfileLoaded &&
-          profileState.profile.id.isNotEmpty) {
+      if (profileState is ProfileLoaded && profileState.profile.id.isNotEmpty) {
         return profileState.profile.id;
       }
     } catch (_) {}
@@ -260,7 +259,8 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
           !groups.any((g) => g.id == groupId)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('الرجاء إنشاء أو اختيار مجموعة أولاً لمشاركة الفاتورة'),
+            content:
+                Text('الرجاء إنشاء أو اختيار مجموعة أولاً لمشاركة الفاتورة'),
           ),
         );
         return;
@@ -412,7 +412,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
             selectedCount > 0 ? (amount / selectedCount) : 0.0;
 
         return Container(
-          height: MediaQuery.of(context).size.height * 0.92,
+          height: MediaQuery.of(context).size.height * 0.97,
           decoration: BoxDecoration(
             color: context.appCardBackground,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -440,7 +440,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                       Row(
                         children: [
                           const Icon(
-                            Iconsax.cloud_cross,
+                            Icons.add,
                             size: 16,
                             color: AppColors.emerald,
                           ),
@@ -456,7 +456,6 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                         ],
                       ),
                       IconButton(
-
                         icon: Icon(Iconsax.close_circle,
                             color: context.appTextSecondary),
                         onPressed: () => Navigator.of(context).pop(),

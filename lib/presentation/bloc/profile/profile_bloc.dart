@@ -27,6 +27,17 @@ class ToggleBiometricEvent extends ProfileEvent {
   List<Object?> get props => [enabled];
 }
 
+class UpdateBudgetSettingsEvent extends ProfileEvent {
+  final double budgetLimit;
+  final String budgetPeriod;
+  const UpdateBudgetSettingsEvent({
+    required this.budgetLimit,
+    required this.budgetPeriod,
+  });
+  @override
+  List<Object?> get props => [budgetLimit, budgetPeriod];
+}
+
 class ResetAppDataEvent extends ProfileEvent {}
 
 // STATES
@@ -70,6 +81,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<LoadProfileEvent>(_onLoadProfile);
     on<SaveProfileEvent>(_onSaveProfile);
     on<ToggleBiometricEvent>(_onToggleBiometric);
+    on<UpdateBudgetSettingsEvent>(_onUpdateBudgetSettings);
     on<ResetAppDataEvent>(_onResetAppData);
   }
 
@@ -108,6 +120,21 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final updated = current.copyWith(biometricEnabled: event.enabled);
       emit(ProfileLoaded(updated));
       await profileRepository.updateBiometricSetting(event.enabled);
+    }
+  }
+
+  Future<void> _onUpdateBudgetSettings(
+    UpdateBudgetSettingsEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    try {
+      final updated = await profileRepository.updateBudgetSettings(
+        budgetLimit: event.budgetLimit,
+        budgetPeriod: event.budgetPeriod,
+      );
+      emit(ProfileLoaded(updated));
+    } catch (e) {
+      emit(ProfileError('فشل تحديث الميزانية: $e'));
     }
   }
 

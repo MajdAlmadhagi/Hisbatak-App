@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/transaction_item.dart';
 import '../../bloc/budget/budget_bloc.dart';
+import '../../widgets/compact_wave_app_bar.dart';
 import '../../widgets/transaction_details_dialog.dart';
 import '../../widgets/hisbatak_loader.dart';
 import '../../widgets/transaction_list_tile.dart';
@@ -94,67 +95,43 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
 
     return Scaffold(
       backgroundColor: context.appBackground,
-      appBar: AppBar(
-        //backgroundColor: context.appCardBackground,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(
-            Icons.chevron_left,
-            color: context.appTextPrimary,
-            size: 30,
-          ),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-        title: BlocBuilder<BudgetBloc, BudgetState>(
-          builder: (context, state) {
-            final count =
-                (state is BudgetLoaded) ? state.allTransactions.length : 0;
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppStrings.allTransactionsTitle,
-                  style: TextStyle(
-                    fontSize: 16,
+      appBar: CompactWaveAppBar(
+        title: AppStrings.allTransactionsTitle,
+        icon: Iconsax.receipt_item,
+        onBackPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
+        },
+        actions: [
+          BlocBuilder<BudgetBloc, BudgetState>(
+            builder: (context, state) {
+              final count =
+                  (state is BudgetLoaded) ? state.allTransactions.length : 0;
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: context.appTextPrimary,
+                    color: AppColors.mintContainer,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.emerald.withValues(alpha: 0.2)
-                        : AppColors.mintSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color:
-                          isDark ? AppColors.mintContainer : AppColors.emerald,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        // bottom: PreferredSize(
-        //   preferredSize: const Size.fromHeight(1.0),
-        //   child: Container(color: context.appBorder, height: 1.0),
-        // ),
+              );
+            },
+          ),
+        ],
       ),
       body: BlocBuilder<BudgetBloc, BudgetState>(
         builder: (context, state) {

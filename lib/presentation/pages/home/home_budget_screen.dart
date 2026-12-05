@@ -1,4 +1,3 @@
-import 'package:animated_theme_switcher/animated_theme_switcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +6,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection_container.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/app_helpers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/datasources/preferences/app_preferences_data_source.dart';
 import '../../../data/datasources/sync/sync_service.dart';
@@ -17,12 +15,11 @@ import '../../bloc/auth/auth_state.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
-import '../../bloc/theme/theme_cubit.dart';
 import '../../widgets/budget_card.dart';
-import '../../widgets/custom_app_button.dart';
 import '../../widgets/hisbatak_loader.dart';
 import '../../widgets/offline_status_pill.dart';
 import '../../widgets/profile_currency_extension.dart';
+import '../../widgets/special_wave_app_bar.dart';
 import '../../widgets/transaction_details_dialog.dart';
 import '../../widgets/transaction_list_tile.dart';
 
@@ -132,62 +129,66 @@ class HomeBudgetScreen extends StatelessWidget {
                 var isSyncing = false;
                 return StatefulBuilder(
                   builder: (buttonCtx, setBtnState) {
-                return SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: isSyncing
-                        ? null
-                        : () async {
-                            setBtnState(() => isSyncing = true);
-                            SyncSummary? summary;
-                            if (sl.isRegistered<ISyncService>()) {
-                              summary = await sl<ISyncService>().syncNow();
-                            }
-                            if (!context.mounted) return;
-                            context
-                                .read<BudgetBloc>()
-                                .add(LoadBudgetDashboardEvent());
-                            context.read<GroupsBloc>().add(LoadGroupsEvent());
-                            context.read<ProfileBloc>().add(LoadProfileEvent());
-                            if (ctx.mounted) {
-                              Navigator.of(ctx).pop();
-                            }
-                            final msg = summary == null
-                                ? 'تم تحديث السجلات المحلية بنجاح ✓'
-                                : (!summary.isSuccess
-                                    ? summary.errorMessage!
-                                    : (summary.cloudConfigured
-                                        ? 'تمت المزامنة: رفع ${summary.pushedCount} وسحب ${summary.pulledCount} ✓'
-                                        : (summary.pendingRemaining > 0
-                                            ? 'محفوظ محلياً (${summary.pendingRemaining} عمليات جاهزة عند الربط السحابي) ✓'
-                                            : 'جميع السجلات المحلية محدثة بنجاح ✓')));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(msg),
-                                backgroundColor:
-                                    (summary != null && !summary.isSuccess)
-                                        ? AppColors.expense
-                                        : AppColors.emerald,
-                              ),
-                            );
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.emerald,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                    return SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: isSyncing
+                            ? null
+                            : () async {
+                                setBtnState(() => isSyncing = true);
+                                SyncSummary? summary;
+                                if (sl.isRegistered<ISyncService>()) {
+                                  summary = await sl<ISyncService>().syncNow();
+                                }
+                                if (!context.mounted) return;
+                                context
+                                    .read<BudgetBloc>()
+                                    .add(LoadBudgetDashboardEvent());
+                                context
+                                    .read<GroupsBloc>()
+                                    .add(LoadGroupsEvent());
+                                context
+                                    .read<ProfileBloc>()
+                                    .add(LoadProfileEvent());
+                                if (ctx.mounted) {
+                                  Navigator.of(ctx).pop();
+                                }
+                                final msg = summary == null
+                                    ? 'تم تحديث السجلات المحلية بنجاح ✓'
+                                    : (!summary.isSuccess
+                                        ? summary.errorMessage!
+                                        : (summary.cloudConfigured
+                                            ? 'تمت المزامنة: رفع ${summary.pushedCount} وسحب ${summary.pulledCount} ✓'
+                                            : (summary.pendingRemaining > 0
+                                                ? 'محفوظ محلياً (${summary.pendingRemaining} عمليات جاهزة عند الربط السحابي) ✓'
+                                                : 'جميع السجلات المحلية محدثة بنجاح ✓')));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(msg),
+                                    backgroundColor:
+                                        (summary != null && !summary.isSuccess)
+                                            ? AppColors.expense
+                                            : AppColors.emerald,
+                                  ),
+                                );
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.emerald,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.sync_rounded, size: 18),
+                        label: Text(
+                          isOnlineMode
+                              ? 'مزامنة السجلات الآن'
+                              : 'تحديث السجلات الآن',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.sync_rounded, size: 18),
-                    label: Text(
-                      isOnlineMode
-                          ? 'مزامنة السجلات الآن'
-                          : 'تحديث السجلات الآن',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                );
+                    );
                   },
                 );
               },
@@ -391,6 +392,7 @@ class HomeBudgetScreen extends StatelessWidget {
     return Container(
       color: context.appBackground,
       child: SafeArea(
+        top: false,
         child: BlocBuilder<BudgetBloc, BudgetState>(
           builder: (context, state) {
             if (state is BudgetLoading) {
@@ -427,334 +429,230 @@ class HomeBudgetScreen extends StatelessWidget {
             context.read<BudgetBloc>().add(LoadBudgetDashboardEvent());
             context.read<GroupsBloc>().add(LoadGroupsEvent());
           },
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Header: User Profile Greeting & Status
-                BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profileState) {
-                    final userName = (profileState is ProfileLoaded &&
-                            profileState.profile.fullName.trim().isNotEmpty)
-                        ? profileState.profile.fullName.trim()
-                        : AppStrings.defaultUserName;
-                    return Row(
-                      children: [
-                        Stack(
-                          children: [
-                            CircleAvatar(
-                              radius: 22,
-                              backgroundColor: isDark
-                                  ? AppColors.cardDark
-                                  : const Color(0xFFE2E8F0),
-                              child: Text(
-                                userName.isNotEmpty ? userName[0] : 'م',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: context.appTextPrimary,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              child: Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: AppColors.emerald,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: isDark
-                                        ? AppColors.primaryDark
-                                        : Colors.white,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppHelpers.greetingMessage(),
-                                style: TextStyle(
-                                  fontSize: 17.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.appTextPrimary,
-                                ),
-                              ),
-                              Text(
-                                userName,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.appTextPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                AppStrings.homeAndBudget,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: context.appTextSecondary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        CustomAppButton(
-                          icon: Icons.sync_rounded,
-                          onPressed: () => _showSyncStatusSheet(
-                            context,
-                            isOnlineMode: isOnlineMode,
-                            pendingSyncCount: pendingSyncCount,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        CustomAppButton(
-                          icon: Iconsax.notification,
-                          onPressed: () => _showNotificationsSheet(
-                            context,
-                            state: state,
-                            pendingSyncCount: pendingSyncCount,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        BlocBuilder<ThemeCubit, ThemeMode>(
-                          builder: (context, themeModeState) {
-                            final isDarkActive = themeModeState ==
-                                    ThemeMode.dark ||
-                                (themeModeState == ThemeMode.system &&
-                                    MediaQuery.platformBrightnessOf(context) ==
-                                        Brightness.dark);
-
-                            return ThemeSwitcher(
-                              builder: (switcherContext) {
-                                return CustomAppButton(
-                                  icon: isDarkActive
-                                      ? Iconsax.sun_1
-                                      : Iconsax.moon,
-                                  onPressed: () {
-                                    final nextTheme = isDarkActive
-                                        ? AppTheme.lightTheme
-                                        : AppTheme.darkTheme;
-
-                                    ThemeSwitcher.of(switcherContext)
-                                        .changeTheme(
-                                      theme: nextTheme,
-                                      isReversed: isDarkActive,
-                                    );
-
-                                    context
-                                        .read<ThemeCubit>()
-                                        .setDarkMode(!isDarkActive);
-                                  },
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Top Connection & Sync Status Banner
-                OfflineTopBanner(
-                  isOnlineMode: isOnlineMode,
-                  pendingSyncCount: pendingSyncCount,
-                  onSyncTap: () => _showSyncStatusSheet(
-                    context,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Collapsible Special Dark Curved Wave AppBar
+              BlocBuilder<ProfileBloc, ProfileState>(
+                builder: (context, profileState) {
+                  final userName = (profileState is ProfileLoaded &&
+                          profileState.profile.fullName.trim().isNotEmpty)
+                      ? profileState.profile.fullName.trim()
+                      : AppStrings.defaultUserName;
+                  return SliverSpecialWaveAppBar(
+                    userName: userName,
                     isOnlineMode: isOnlineMode,
                     pendingSyncCount: pendingSyncCount,
-                  ),
-                ),
-                const SizedBox(height: 16),
+                    onSyncTap: () => _showSyncStatusSheet(
+                      context,
+                      isOnlineMode: isOnlineMode,
+                      pendingSyncCount: pendingSyncCount,
+                    ),
+                    onNotificationsTap: () => _showNotificationsSheet(
+                      context,
+                      state: state,
+                      pendingSyncCount: pendingSyncCount,
+                    ),
+                  );
+                },
+              ),
 
-                // Budget Summary Card
-                BudgetCard(
-                  summary: state.summary,
-                  currencySymbol: activeCurrency,
-                ),
-                const SizedBox(height: 16),
+              // Scrollable Dashboard Body
+              SliverPadding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    // Top Connection & Sync Status Banner
+                    // OfflineTopBanner(
+                    //     isOnlineMode: isOnlineMode,
+                    //     pendingSyncCount: pendingSyncCount,
+                    //     onSyncTap: () => _showSyncStatusSheet(
+                    //       context,
+                    //       isOnlineMode: isOnlineMode,
+                    //       pendingSyncCount: pendingSyncCount,
+                    //     ),
+                    //   ),
+                    //   const SizedBox(height: 16),
 
-                // Wallet Smart Insight Card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: context.appCardBackground,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: context.appBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.emerald.withValues(alpha: 0.2)
-                              : AppColors.mintSoft,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Iconsax.magicpen,
-                          color: AppColors.emerald,
-                          size: 26,
-                        ),
+                    // Budget Summary Card
+                    BudgetCard(
+                      summary: state.summary,
+                      currencySymbol: activeCurrency,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Wallet Smart Insight Card
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: context.appCardBackground,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: context.appBorder),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.emerald.withValues(alpha: 0.2)
+                                  : AppColors.mintSoft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Iconsax.magicpen,
+                              color: AppColors.emerald,
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
-                                  Iconsax.magicpen,
-                                  size: 14,
-                                  color: AppColors.emerald,
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.auto_awesome,
+                                      size: 14,
+                                      color: AppColors.emerald,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      AppStrings.walletAiTitle,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? AppColors.mintContainer
+                                            : AppColors.emerald,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  AppStrings.walletAiTitle,
+                                  _buildSmartInsight(
+                                    state.summary,
+                                    activeCurrency,
+                                  ),
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? AppColors.mintContainer
-                                        : AppColors.emerald,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                    color: context.appTextPrimary,
+                                    height: 1.4,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _buildSmartInsight(
-                                state.summary,
-                                activeCurrency,
-                              ),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
-                                color: context.appTextPrimary,
-                                height: 1.4,
-                              ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Recent Transactions Section
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          AppStrings.recentTransactions,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: context.appTextPrimary,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => context.push('/all-transactions'),
+                          child: const Text(
+                            AppStrings.viewAll,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.emerald,
                             ),
-                          ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Transactions List
+                    if (state.recentTransactions.isEmpty) ...[
+                      const Center(
+                        child: Text(
+                          AppStrings.noTransactions,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      ...lastTransactions.map(
+                        (tx) => TransactionListTile(
+                          item: tx,
+                          currencySymbol: activeCurrency,
+                          onTap: () =>
+                              TransactionDetailsDialog.show(context, tx),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                // Recent Transactions Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      AppStrings.recentTransactions,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: context.appTextPrimary,
+                    // Bottom Security Banner
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.cardDark
+                            : AppColors.surfaceVariant.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => context.push('/all-transactions'),
-                      child: const Text(
-                        AppStrings.viewAll,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.emerald,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                // Transactions List
-                if (state.recentTransactions.isEmpty) ...[
-                  const Center(
-                    child: Text(
-                      AppStrings.noTransactions,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  ...lastTransactions.map(
-                    (tx) => TransactionListTile(
-                      item: tx,
-                      currencySymbol: activeCurrency,
-                      onTap: () => TransactionDetailsDialog.show(context, tx),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-
-                // Bottom Security Banner
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.cardDark
-                        : AppColors.surfaceVariant.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Iconsax.shield_tick,
-                        color: AppColors.emerald,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppStrings.budgetUnderControl,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: context.appTextPrimary,
-                              ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Iconsax.shield_tick,
+                            color: AppColors.emerald,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.budgetUnderControl,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.appTextPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  AppStrings.budgetControlSub,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: context.appTextSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              AppStrings.budgetControlSub,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: context.appTextSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 24),
+                  ]),
                 ),
-                const SizedBox(height: 24),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

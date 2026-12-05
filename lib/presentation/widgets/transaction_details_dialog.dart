@@ -200,149 +200,165 @@ class TransactionDetailsDialog extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: context.appCardBackground,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: context.appBorder),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: isIncome
-                        ? (isDark
-                            ? AppColors.emerald.withValues(alpha: 0.25)
-                            : AppColors.mintFixed)
-                        : (isDark
-                            ? const Color(0xFF3B1219)
-                            : const Color(0xFFFFE4E6)),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _getCategoryIcon(item.categoryIcon),
-                    color: isIncome
-                        ? (isDark ? AppColors.mintContainer : AppColors.emerald)
-                        : (isDark
-                            ? const Color(0xFFF87171)
-                            : AppColors.expense),
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  item.title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: context.appTextPrimary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isIncome
-                      ? '+${Formatters.formatCurrency(item.amount, currencySymbol: activeCurrency)}'
-                      : '-${Formatters.formatCurrency(item.amount, currencySymbol: activeCurrency)}',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: isIncome
-                        ? (isDark ? AppColors.mintContainer : AppColors.income)
-                        : (isDark
-                            ? const Color(0xFFF87171)
-                            : AppColors.expense),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isIncome
-                        ? (isDark
-                            ? AppColors.emerald.withValues(alpha: 0.2)
-                            : AppColors.mintSoft)
-                        : (isDark
-                            ? const Color(0xFF3B1219)
-                            : const Color(0xFFFFEBEA)),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    isIncome ? 'حركة دخل / إيداع' : 'حركة مصروف شخصي',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: isIncome
-                          ? (isDark
-                              ? AppColors.mintContainer
-                              : AppColors.emerald)
-                          : (isDark
-                              ? const Color(0xFFF87171)
-                              : AppColors.expense),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: context.appCardBackground,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: context.appBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: isIncome
+                                ? (isDark
+                                    ? AppColors.emerald.withValues(alpha: 0.25)
+                                    : AppColors.mintFixed)
+                                : (isDark
+                                    ? const Color(0xFF3B1219)
+                                    : const Color(0xFFFFE4E6)),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            _getCategoryIcon(item.categoryIcon),
+                            color: isIncome
+                                ? (isDark
+                                    ? AppColors.mintContainer
+                                    : AppColors.emerald)
+                                : (isDark
+                                    ? const Color(0xFFF87171)
+                                    : AppColors.expense),
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          item.title,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: context.appTextPrimary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isIncome
+                              ? '+${Formatters.formatCurrency(item.amount, currencySymbol: activeCurrency)}'
+                              : '-${Formatters.formatCurrency(item.amount, currencySymbol: activeCurrency)}',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            color: isIncome
+                                ? (isDark
+                                    ? AppColors.mintContainer
+                                    : AppColors.income)
+                                : (isDark
+                                    ? const Color(0xFFF87171)
+                                    : AppColors.expense),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isIncome
+                                ? (isDark
+                                    ? AppColors.emerald.withValues(alpha: 0.2)
+                                    : AppColors.mintSoft)
+                                : (isDark
+                                    ? const Color(0xFF3B1219)
+                                    : const Color(0xFFFFEBEA)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isIncome ? 'حركة دخل / إيداع' : 'حركة مصروف شخصي',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isIncome
+                                  ? (isDark
+                                      ? AppColors.mintContainer
+                                      : AppColors.emerald)
+                                  : (isDark
+                                      ? const Color(0xFFF87171)
+                                      : AppColors.expense),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          TransactionInfoCard(item: item),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openEditModal(context),
-                  icon: const Icon(Iconsax.edit_2, size: 18),
-                  label: const Text(
-                    AppStrings.editTransaction,
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    foregroundColor:
-                        isDark ? AppColors.mintContainer : AppColors.emerald,
-                    side: const BorderSide(color: AppColors.emerald, width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => _showDeleteConfirmation(context),
-                  icon: const Icon(Iconsax.trash, size: 18),
-                  label: const Text(
-                    AppStrings.deleteTransaction,
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    backgroundColor: isDark
-                        ? const Color(0xFF3B1219)
-                        : const Color(0xFFFFE4E6),
-                    foregroundColor:
-                        isDark ? const Color(0xFFF87171) : AppColors.expense,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: isDark
-                            ? const Color(0xFF5B1B26)
-                            : const Color(0xFFFECDD3),
+                  const SizedBox(height: 16),
+                  TransactionInfoCard(item: item),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openEditModal(context),
+                          icon: const Icon(Iconsax.edit_2, size: 18),
+                          label: const Text(
+                            AppStrings.editTransaction,
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            foregroundColor: isDark
+                                ? AppColors.mintContainer
+                                : AppColors.emerald,
+                            side: const BorderSide(
+                                color: AppColors.emerald, width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _showDeleteConfirmation(context),
+                          icon: const Icon(Iconsax.trash, size: 18),
+                          label: const Text(
+                            AppStrings.deleteTransaction,
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            backgroundColor: isDark
+                                ? const Color(0xFF3B1219)
+                                : const Color(0xFFFFE4E6),
+                            foregroundColor: isDark
+                                ? const Color(0xFFF87171)
+                                : AppColors.expense,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: BorderSide(
+                                color: isDark
+                                    ? const Color(0xFF5B1B26)
+                                    : const Color(0xFFFECDD3),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),
