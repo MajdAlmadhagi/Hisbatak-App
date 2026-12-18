@@ -6,6 +6,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/transaction_item.dart';
 import '../../bloc/budget/budget_bloc.dart';
+import '../payment_method_selector.dart';
 
 /// Bottom sheet form for editing a [TransactionItem] locally with reactive BLoC update.
 class EditTransactionSheet extends StatefulWidget {
@@ -37,14 +38,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
     {'name': 'أخرى', 'icon': 'receipt_long'},
   ];
 
-  static const List<String> _paymentMethods = [
-    'مدى • من البطاقة',
-    'فاتورة مشتركة',
-    'نقداً (كاش)',
-    'تحويل بنكي',
-    'Apple Pay',
-    'بطاقة ائتمانية',
-  ];
+  static const List<String> _paymentMethods = PaymentMethodSelector.methods;
 
   @override
   void initState() {

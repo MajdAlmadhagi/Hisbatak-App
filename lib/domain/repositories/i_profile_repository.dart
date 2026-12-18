@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import '../entities/user_profile.dart';
 
 /// [IProfileRepository] defines the contract for accessing and updating local user profile.
@@ -15,6 +16,8 @@ abstract class IProfileRepository {
   Future<void> updateBiometricSetting(bool enabled);
   Future<void> updateDarkModeSetting(bool isDark);
   Future<bool> isDarkMode();
+  Future<void> updateThemeMode(ThemeMode mode);
+  Future<ThemeMode> getThemeMode();
   Future<bool> isBiometricEnabled();
   Future<void> resetAllData();
   Future<bool> hasSeenOnboarding();

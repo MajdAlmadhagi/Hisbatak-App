@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/localization/app_localizations_ext.dart';
 import '../../../../core/theme/app_theme.dart';
 
 /// [SocialAuthButtons] renders modern Google & Apple authentication buttons
@@ -33,7 +33,7 @@ class SocialAuthButtons extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                AppStrings.orContinueWith,
+                context.l10n.orContinueWith,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,

@@ -1,0 +1,18 @@
+# Configuration for Flutter's official localization code generator (gen-l10n).
+# Run `flutter gen-l10n` (or `flutter pub get` / `flutter run`) to regenerate files.
+
+# Directory where the key-value .arb translation files live.
+arb-dir: lib/l10n
+
+# Primary template .arb file used to generate the AppLocalizations Dart API.
+template-arb-file: app_en.arb
+
+# Output Dart file name (generated inside .dart_tool/flutter_gen/gen_l10n/).
+output-localization-file: app_localizations.dart
+
+# Name of the generated localization class accessed via AppLocalizations.of(context).
+output-class: AppLocalizations
+
+# Non-nullable getter so widgets can call AppLocalizations.of(context) directly.
+nullable-getter: false
+

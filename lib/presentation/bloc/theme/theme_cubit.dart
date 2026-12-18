@@ -15,22 +15,22 @@ class ThemeCubit extends Cubit<ThemeMode> {
 
   Future<void> loadSavedTheme() async {
     try {
-      final profile = await profileRepository.getUserProfile();
-      if (!profile.isConfigured) {
-        emit(ThemeMode.system);
-        return;
-      }
-      emit(profile.isDarkMode ? ThemeMode.dark : ThemeMode.light);
+      final mode = await profileRepository.getThemeMode();
+      emit(mode);
     } catch (_) {}
   }
 
+  void setThemeMode(ThemeMode mode) {
+    emit(mode);
+    profileRepository.updateThemeMode(mode);
+  }
+
   void setDarkMode(bool isDark) {
-    emit(isDark ? ThemeMode.dark : ThemeMode.light);
-    profileRepository.updateDarkModeSetting(isDark);
+    setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light);
   }
 
   void resetToSystem() {
-    emit(ThemeMode.system);
+    setThemeMode(ThemeMode.system);
   }
 
   void toggleTheme() {

@@ -190,7 +190,7 @@ class AppStrings {
       'يتم حفظ العمليات ومزامنتها تلقائياً مع المحفظة';
   static const String createNewGroup = 'إنشاء مجموعة جديدة';
   static const String groupName = 'اسم المجموعة';
-  static const String groupNameHint = 'مثال: رحلة إسطنبول، مصاريف الشقة';
+  static const String groupNameHint = 'مثال: رحلة الحديدة، مصاريف الشقة';
   static const String groupType = 'نوع المجموعة';
   static const String groupTypeWork = 'العمل';
   static const String groupTypeHome = 'السكن';
@@ -206,7 +206,7 @@ class AppStrings {
   static const String addFirstMember = 'إضافة أول عضو للمجموعة';
   static const String addMemberToGroupTitle = 'إضافة عضو للمجموعة';
   static const String memberNameLabel = 'اسم العضو';
-  static const String memberNameHint = 'مثال: محمد الغامدي';
+  static const String memberNameHint = 'مثال: مجد المذحجي';
   static const String memberAddedSuccess = 'تمت إضافة العضو بنجاح!';
   static const String groupCreatedSuccess = 'تم إنشاء المجموعة بنجاح!';
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/localization/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/repositories/i_auth_repository.dart';
 import '../../bloc/auth/auth_bloc.dart';
@@ -11,6 +12,7 @@ import '../../bloc/auth/auth_event.dart';
 import '../../bloc/auth/auth_state.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../widgets/hisbatak_mark.dart';
+import '../../widgets/language_toggle_button.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/connection_mode_selector.dart';
 import 'widgets/offline_mode_info_card.dart';
@@ -245,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(width: 10),
         Text(
-          AppStrings.appName,
+          context.l10n.appName,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
@@ -253,6 +255,9 @@ class _LoginScreenState extends State<LoginScreen> {
             letterSpacing: -0.5,
           ),
         ),
+        const Spacer(),
+        // Quick language switcher (AR / EN) on Login screen
+        const LanguageToggleButton(),
       ],
     );
   }
@@ -262,7 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          AppStrings.welcomeBack,
+          context.l10n.welcomeBack,
           style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
@@ -272,7 +277,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'ابدأ مباشرةً على جهازك أو اربط رقم هاتفك للمزامنة السحابية',
+          context.l10n.loginSubtitle,
           style: TextStyle(
             fontSize: 13,
             height: 1.4,
@@ -399,7 +404,7 @@ class _LoginScreenState extends State<LoginScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          AppStrings.dontHaveAccount,
+          context.l10n.dontHaveAccount,
           style: TextStyle(
             fontSize: 13,
             color: context.appTextSecondary,
@@ -412,7 +417,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text(
-              AppStrings.createNewAccount,
+              context.l10n.createNewAccount,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,

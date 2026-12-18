@@ -6,6 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection_container.dart';
+import '../../../core/localization/app_localizations_ext.dart';
 import '../../../core/security/app_lock_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_helpers.dart';
@@ -23,9 +24,13 @@ import '../../bloc/auth/auth_event.dart';
 import '../../bloc/auth/auth_state.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
+import '../../bloc/locale/locale_bloc.dart';
+import '../../bloc/locale/locale_event.dart';
+import '../../bloc/locale/locale_state.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../bloc/theme/theme_cubit.dart';
 import '../../widgets/compact_wave_app_bar.dart';
+import '../../widgets/optional_phone_field.dart';
 import '../../widgets/profile_qr_code_widget.dart';
 import '../../widgets/report_export_sheet.dart';
 import '../../widgets/settings_item_tile.dart';
@@ -96,10 +101,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final msg = !summary.isSuccess
         ? summary.errorMessage!
         : (summary.cloudConfigured
-            ? 'تمت المزامنة: رفع ${summary.pushedCount} وسحب ${summary.pulledCount} ✓'
+            ? context.l10n.syncSuccessPushedPulled(
+                summary.pushedCount,
+                summary.pulledCount,
+              )
             : (summary.pendingRemaining > 0
-                ? 'محفوظ محلياً (${summary.pendingRemaining} عمليات جاهزة للمزامنة) ✓'
-                : 'جميع البيانات المحلية محدثة بنجاح ✓'));
+                ? context.l10n.syncSavedLocallyPending(
+                    summary.pendingRemaining,
+                  )
+                : context.l10n.syncAllLocalUpToDate));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
@@ -153,9 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          enabled
-              ? 'تم تفعيل قفل التطبيق برمز PIN ✓'
-              : 'تم إيقاف قفل التطبيق.',
+          enabled ? 'تم تفعيل قفل التطبيق برمز PIN ✓' : 'تم إيقاف قفل التطبيق.',
         ),
         backgroundColor: AppColors.emerald,
       ),
@@ -393,9 +401,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : context.appSurfaceVariant.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.emerald
-                            : context.appBorder,
+                        color:
+                            isSelected ? AppColors.emerald : context.appBorder,
                       ),
                     ),
                     child: Row(
@@ -459,10 +466,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final groupsState = context.read<GroupsBloc>().state;
     final List<GroupEntity> groups =
         groupsState is GroupsLoaded ? groupsState.groups : <GroupEntity>[];
-    final List<ConsolidatedMemberEntity> members =
-        groupsState is GroupsLoaded
-            ? groupsState.allMembers
-            : <ConsolidatedMemberEntity>[];
+    final List<ConsolidatedMemberEntity> members = groupsState is GroupsLoaded
+        ? groupsState.allMembers
+        : <ConsolidatedMemberEntity>[];
     final DebtSummary? debtSummary =
         groupsState is GroupsLoaded ? groupsState.debtSummary : null;
 
@@ -558,6 +564,120 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _showEditProfileSheet(BuildContext context, UserProfile? profile) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EditProfileBottomSheet(profile: profile),
+    );
+  }
+
+  /// Displays a modal bottom sheet allowing the user to switch between
+  /// Arabic ('ar') and English ('en'), dispatching [ChangeLocaleEvent] to [LocaleBloc].
+  void _showLanguagePickerSheet(BuildContext context) {
+    final currentLocale = context.read<LocaleBloc>().state.locale;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: context.appSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        final languages = [
+          (
+            locale: const Locale('ar'),
+            title: context.l10n.languageArabic,
+            code: 'AR',
+          ),
+          (
+            locale: const Locale('en'),
+            title: context.l10n.languageEnglish,
+            code: 'EN',
+          ),
+        ];
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.appBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  context.l10n.selectLanguageTitle,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: context.appTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...languages.map((lang) {
+                  final isSelected =
+                      currentLocale.languageCode == lang.locale.languageCode;
+                  return ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    tileColor: isSelected
+                        ? AppColors.emerald.withValues(alpha: 0.1)
+                        : null,
+                    leading: CircleAvatar(
+                      radius: 18,
+                      backgroundColor: isSelected
+                          ? AppColors.emerald
+                          : context.appSurfaceVariant,
+                      child: Text(
+                        lang.code,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected
+                              ? Colors.white
+                              : context.appTextPrimary,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      lang.title,
+                      style: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.w500,
+                        color: context.appTextPrimary,
+                      ),
+                    ),
+                    trailing: isSelected
+                        ? const Icon(Icons.check_circle,
+                            color: AppColors.emerald)
+                        : null,
+                    onTap: () {
+                      context
+                          .read<LocaleBloc>()
+                          .add(ChangeLocaleEvent(lang.locale));
+                      Navigator.pop(sheetContext);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
@@ -568,8 +688,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         top: false,
         child: Column(
           children: [
-            const CompactWaveAppBar(
-              title: AppStrings.settingsAndPreferences,
+            CompactWaveAppBar(
+              title: context.l10n.settingsAndPreferences,
               icon: Iconsax.setting_2,
               showBackButton: false,
             ),
@@ -581,545 +701,757 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Profile Card
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, state) {
-                  final profile =
-                      (state is ProfileLoaded) ? state.profile : null;
-                  final name = (profile != null &&
-                          profile.fullName.trim().isNotEmpty)
-                      ? profile.fullName.trim()
-                      : AppStrings.defaultUserName;
-                  final email = (profile != null &&
-                          profile.phoneE164 != null &&
-                          profile.phoneE164!.trim().isNotEmpty)
-                      ? profile.phoneE164!.trim()
-                      : ((profile != null && profile.email.trim().isNotEmpty)
-                          ? profile.email.trim()
-                          : AppStrings.defaultUserEmail);
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, state) {
+                        final profile =
+                            (state is ProfileLoaded) ? state.profile : null;
+                        final name = (profile != null &&
+                                profile.fullName.trim().isNotEmpty)
+                            ? profile.fullName.trim()
+                            : AppStrings.defaultUserName;
+                        final email = (profile != null &&
+                                profile.phoneE164 != null &&
+                                profile.phoneE164!.trim().isNotEmpty)
+                            ? profile.phoneE164!.trim()
+                            : ((profile != null &&
+                                    profile.email.trim().isNotEmpty)
+                                ? profile.email.trim()
+                                : AppStrings.defaultUserEmail);
 
-                  return Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: context.appCardBackground,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: context.appBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isDark
-                              ? Colors.black.withValues(alpha: 0.25)
-                              : AppColors.emerald.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppColors.mintContainer,
-                                    AppColors.emeraldLight,
-                                    Color(0xFF10B981),
-                                    AppColors.emerald,
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (isDark
-                                            ? AppColors.mintContainer
-                                            : AppColors.emeraldLight)
-                                        .withValues(
-                                            alpha: isDark ? 0.45 : 0.25),
-                                    blurRadius: 14,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: context.appCardBackground,
-                                ),
-                                child: CircleAvatar(
-                                  radius: 26,
-                                  backgroundColor: isDark
-                                      ? AppColors.cardDark
-                                      : const Color(0xFFE2E8F0),
-                                  child: Text(
-                                    name.isNotEmpty ? name[0] : 'م',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? AppColors.mintContainer
-                                          : AppColors.emerald,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    name,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: context.appTextPrimary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    email,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: context.appTextSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            ProfileQrCodeButton(
-                              profile: profile,
-                              width: 90,
-                              height: 75,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        BlocBuilder<AuthBloc, AuthState>(
-                          builder: (context, authState) {
-                            final isOnline = authState.isOnline;
-                            return Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: context.appCardBackground,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: context.appBorder),
+                            boxShadow: [
+                              BoxShadow(
                                 color: isDark
-                                    ? AppColors.cardDark
-                                    : AppColors.mintSoft.withValues(alpha: 0.6),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isDark
-                                      ? AppColors.borderDark
-                                      : AppColors.mintContainer
-                                          .withValues(alpha: 0.5),
-                                ),
+                                    ? Colors.black.withValues(alpha: 0.25)
+                                    : AppColors.emerald.withValues(alpha: 0.04),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
                               ),
-                              child: Row(
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    isOnline
-                                        ? Iconsax.cloud_connection
-                                        : Iconsax.shield_tick,
-                                    size: 15,
-                                    color: AppColors.emerald,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      isOnline
-                                          ? 'حسابك مربوط سحابياً والمحفظة محمية محلياً'
-                                          : 'حِسبَتك يعمل محلياً بدون إنترنت (آمن ومحمي 100%)',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDark
-                                            ? AppColors.mintContainer
-                                            : AppColors.emerald,
+                                  Container(
+                                    padding: const EdgeInsets.all(2.5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          AppColors.mintContainer,
+                                          AppColors.emeraldLight,
+                                          Color(0xFF10B981),
+                                          AppColors.emerald,
+                                        ],
                                       ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: (isDark
+                                                  ? AppColors.mintContainer
+                                                  : AppColors.emeraldLight)
+                                              .withValues(
+                                                  alpha: isDark ? 0.45 : 0.25),
+                                          blurRadius: 14,
+                                          spreadRadius: 1,
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  InkWell(
-                                    onTap:
-                                        _isSyncing ? null : _triggerManualSync,
-                                    borderRadius: BorderRadius.circular(10),
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
+                                      padding: const EdgeInsets.all(2),
                                       decoration: BoxDecoration(
-                                        color: AppColors.emerald
-                                            .withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(10),
+                                        shape: BoxShape.circle,
+                                        color: context.appCardBackground,
                                       ),
-                                      child: Text(
-                                        _isSyncing
-                                            ? 'جاري...'
-                                            : (_pendingSyncCount > 0
-                                                ? 'مزامنة ($_pendingSyncCount)'
-                                                : 'مزامنة'),
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.emerald,
+                                      child: CircleAvatar(
+                                        radius: 26,
+                                        backgroundColor: isDark
+                                            ? AppColors.cardDark
+                                            : const Color(0xFFE2E8F0),
+                                        child: Text(
+                                          name.isNotEmpty ? name[0] : 'م',
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                            color: isDark
+                                                ? AppColors.mintContainer
+                                                : AppColors.emerald,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () => _showEditProfileSheet(
+                                          context, profile),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 4),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    name,
+                                                    style: TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: context
+                                                          .appTextPrimary,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Icon(
+                                                  Iconsax.edit_2,
+                                                  size: 15,
+                                                  color: isDark
+                                                      ? AppColors.mintContainer
+                                                      : AppColors.emerald,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              email,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: context.appTextSecondary,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  ProfileQrCodeButton(
+                                    profile: profile,
+                                    width: 90,
+                                    height: 75,
+                                  ),
                                 ],
                               ),
-                            );
-                          },
-                        ),
-                      ],
+                              const SizedBox(height: 14),
+                              BlocBuilder<AuthBloc, AuthState>(
+                                builder: (context, authState) {
+                                  final isOnline = authState.isOnline;
+                                  return Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.cardDark
+                                          : AppColors.mintSoft
+                                              .withValues(alpha: 0.6),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.borderDark
+                                            : AppColors.mintContainer
+                                                .withValues(alpha: 0.5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          isOnline
+                                              ? Iconsax.cloud_connection
+                                              : Iconsax.shield_tick,
+                                          size: 15,
+                                          color: AppColors.emerald,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            isOnline
+                                                ? 'حسابك مربوط سحابياً والمحفظة محمية محلياً'
+                                                : 'حِسبَتك يعمل محلياً بدون إنترنت (آمن ومحمي 100%)',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: isDark
+                                                  ? AppColors.mintContainer
+                                                  : AppColors.emerald,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        InkWell(
+                                          onTap: _isSyncing
+                                              ? null
+                                              : _triggerManualSync,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.emerald
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              _isSyncing
+                                                  ? 'جاري...'
+                                                  : (_pendingSyncCount > 0
+                                                      ? 'مزامنة ($_pendingSyncCount)'
+                                                      : 'مزامنة'),
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: AppColors.emerald,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-              // General Settings Section
-              _buildSectionTitle(AppStrings.generalSettings, context),
-              const SizedBox(height: 10),
+                    // General Settings Section
+                    _buildSectionTitle(context.l10n.generalSettings, context),
+                    const SizedBox(height: 10),
 
-              // Dark Mode Toggle
-              BlocBuilder<ThemeCubit, ThemeMode>(
-                builder: (context, themeMode) {
-                  final isDarkActive = themeMode == ThemeMode.dark ||
-                      (themeMode == ThemeMode.system &&
-                          MediaQuery.platformBrightnessOf(context) ==
-                              Brightness.dark);
-                  return ThemeSwitcher(
-                    clipper: const ThemeSwitcherCircleClipper(),
-                    builder: (switcherContext) {
-                      return SettingsItemTile(
-                        icon: Iconsax.moon,
-                        title: AppStrings.darkMode,
-                        subtitle: AppStrings.darkModeSub,
-                        trailing: Switch(
-                          value: isDarkActive,
-                          activeTrackColor: AppColors.emerald,
-                          onChanged: (val) {
-                            final nextTheme =
-                                val ? AppTheme.darkTheme : AppTheme.lightTheme;
-                            ThemeSwitcher.of(switcherContext).changeTheme(
-                              theme: nextTheme,
-                            );
-                            context.read<ThemeCubit>().setDarkMode(val);
-                          },
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-
-              // App Language Tile
-              SettingsItemTile(
-                icon: Iconsax.global,
-                title: AppStrings.appLanguage,
-                subtitle: AppStrings.appLanguageSub,
-                trailing: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: context.appSurfaceVariant,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    AppStrings.languageArabic,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: context.appTextPrimary,
+                    // App Theme Mode Selector (Auto / Light / Dark)
+                    BlocBuilder<ThemeCubit, ThemeMode>(
+                      builder: (context, themeMode) {
+                        return _buildThemeSelectorCard(
+                          context: context,
+                          themeMode: themeMode,
+                        );
+                      },
                     ),
-                  ),
-                ),
-              ),
 
-              // Income / Budget Period & Limit
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, profileState) {
-                  final profile = profileState is ProfileLoaded
-                      ? profileState.profile
-                      : null;
-                  final periodText =
-                      (profile?.isWeeklyBudget ?? false) ? 'أسبوعي' : 'شهري';
-                  final limitText = profile != null &&
-                          profile.monthlyBudgetLimit > 0
-                      ? '${profile.monthlyBudgetLimit.toStringAsFixed(0)} ${profile.currencySymbol} • $periodText'
-                      : periodText;
-                  return SettingsItemTile(
-                    icon: Iconsax.wallet_money,
-                    title: 'الميزانية والدخل',
-                    subtitle: 'تحديد الميزانية الشهرية أو الأسبوعية',
-                    onTap: () => context.push('/settings/budget'),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.emerald.withValues(alpha: 0.2)
-                            : AppColors.mintSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        limitText,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.mintContainer
-                              : AppColors.emerald,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              // Main Currency Picker Tile
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, profileState) {
-                  final profile = profileState is ProfileLoaded
-                      ? profileState.profile
-                      : null;
-                  final currencyCode = profile?.currencyCode ?? 'SAR';
-
-                  return SettingsItemTile(
-                    icon: Iconsax.money_3,
-                    title: AppStrings.mainCurrency,
-                    subtitle: AppStrings.mainCurrencySub,
-                    onTap: () => _showCurrencyPicker(context, profile),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.emerald.withValues(alpha: 0.2)
-                            : AppColors.mintSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        currencyCode == 'YER'
-                            ? AppStrings.currencyYER
-                            : (currencyCode == 'USD'
-                                ? AppStrings.currencyUSD
-                                : AppStrings.currencySAR),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.mintContainer
-                              : AppColors.emerald,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              // Budget Alerts Toggle (Persisted)
-              SettingsItemTile(
-                icon: Iconsax.notification,
-                title: AppStrings.budgetAlerts,
-                subtitle: AppStrings.budgetAlertsSub,
-                trailing: Switch(
-                  value: _budgetAlertsEnabled,
-                  activeTrackColor: AppColors.emerald,
-                  onChanged: _toggleBudgetAlerts,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Data & Privacy Management Section
-              _buildSectionTitle(AppStrings.dataPrivacyManagement, context),
-              const SizedBox(height: 10),
-
-              // App Lock / Biometrics Toggle
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, profileState) {
-                  final isLockEnabled = (profileState is ProfileLoaded)
-                      ? profileState.profile.biometricEnabled
-                      : _biometricPrefEnabled;
-                  return SettingsItemTile(
-                    icon: Iconsax.finger_scan,
-                    title: AppStrings.fingerprint,
-                    subtitle: AppStrings.fingerprintSub,
-                    trailing: Switch(
-                      value: isLockEnabled,
-                      activeTrackColor: AppColors.emerald,
-                      onChanged: _toggleBiometricLock,
-                    ),
-                  );
-                },
-              ),
-
-              // Real CSV / JSON Export
-              BlocBuilder<ProfileBloc, ProfileState>(
-                builder: (context, profileState) {
-                  final profile = profileState is ProfileLoaded
-                      ? profileState.profile
-                      : null;
-                  return SettingsItemTile(
-                    icon: Iconsax.document_text,
-                    title: AppStrings.exportAllPdf,
-                    subtitle: AppStrings.exportAllPdfSub,
-                    trailing: Icon(
-                      Iconsax.document_download,
-                      color: context.appTextSecondary,
-                      size: 20,
-                    ),
-                    onTap: () => _openExportReportSheet(context, profile),
-                  );
-                },
-              ),
-
-              // Wipe Data (Destructive)
-              SettingsItemTile(
-                icon: Iconsax.trash,
-                title: AppStrings.wipeData,
-                subtitle: AppStrings.wipeDataSub,
-                isDestructive: true,
-                onTap: () => _showWipeConfirmation(context),
-              ),
-              const SizedBox(height: 16),
-
-              _buildSectionTitle(AppStrings.others, context),
-              const SizedBox(height: 10),
-
-              SettingsItemTile(
-                icon: Iconsax.info_circle,
-                title: AppStrings.aboutApp,
-                trailing: Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: context.appTextMuted,
-                ),
-                onTap: () => context.push('/about'),
-              ),
-
-              SettingsItemTile(
-                icon: Iconsax.logout,
-                title: AppStrings.logout,
-                isDestructive: true,
-                onTap: () => AppHelpers.showLogoutDialog(
-                  context,
-                  onConfirm: () {
-                    context.read<AuthBloc>().add(LogoutAuthEvent());
-                    context.go('/login');
-                  },
-                ),
-              ),
-
-              // Total Privacy Note Banner
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.cardDark
-                      : AppColors.mintSoft.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.borderDark
-                        : AppColors.mintContainer.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Iconsax.security_safe,
-                      color: AppColors.emerald,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'خصوصية أولاً وبياناتك في أمان',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.mintContainer
-                                  : AppColors.emerald,
+                    // App Language Tile: reads active locale from LocaleBloc and opens picker
+                    BlocBuilder<LocaleBloc, LocaleState>(
+                      builder: (context, localeState) {
+                        final currentLabel = localeState.isArabic
+                            ? context.l10n.languageArabic
+                            : context.l10n.languageEnglish;
+                        return SettingsItemTile(
+                          icon: Iconsax.global,
+                          title: context.l10n.appLanguage,
+                          subtitle: context.l10n.appLanguageSub,
+                          onTap: () => _showLanguagePickerSheet(context),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: context.appSurfaceVariant,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              currentLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: context.appTextPrimary,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            AppStrings.totalPrivacyNote,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 10,
+                        );
+                      },
+                    ),
+
+                    // Income / Budget Period & Limit
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        final profile = profileState is ProfileLoaded
+                            ? profileState.profile
+                            : null;
+                        final periodText = (profile?.isWeeklyBudget ?? false)
+                            ? 'أسبوعي'
+                            : 'شهري';
+                        final limitText = profile != null &&
+                                profile.monthlyBudgetLimit > 0
+                            ? '${profile.monthlyBudgetLimit.toStringAsFixed(0)} ${profile.currencySymbol} • $periodText'
+                            : periodText;
+                        return SettingsItemTile(
+                          icon: Iconsax.wallet_money,
+                          title: 'الميزانية والدخل',
+                          subtitle: 'تحديد الميزانية الشهرية أو الأسبوعية',
+                          onTap: () => context.push('/settings/budget'),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
                               color: isDark
-                                  ? const Color(0xFF6FFBBE)
-                                  : const Color(0xFF005236),
-                              height: 1.4,
+                                  ? AppColors.emerald.withValues(alpha: 0.2)
+                                  : AppColors.mintSoft,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              limitText,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? AppColors.mintContainer
+                                    : AppColors.emerald,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    // Main Currency Picker Tile
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        final profile = profileState is ProfileLoaded
+                            ? profileState.profile
+                            : null;
+                        final currencyCode = profile?.currencyCode ?? 'SAR';
+
+                        return SettingsItemTile(
+                          icon: Iconsax.money_3,
+                          title: context.l10n.mainCurrency,
+                          subtitle: context.l10n.mainCurrencySub,
+                          onTap: () => _showCurrencyPicker(context, profile),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.emerald.withValues(alpha: 0.2)
+                                  : AppColors.mintSoft,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              currencyCode == 'YER'
+                                  ? context.l10n.currencyYER
+                                  : (currencyCode == 'USD'
+                                      ? context.l10n.currencyUSD
+                                      : context.l10n.currencySAR),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? AppColors.mintContainer
+                                    : AppColors.emerald,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+
+                    // Budget Alerts Toggle (Persisted)
+                    SettingsItemTile(
+                      icon: Iconsax.notification,
+                      title: context.l10n.budgetAlerts,
+                      subtitle: context.l10n.budgetAlertsSub,
+                      trailing: Switch(
+                        value: _budgetAlertsEnabled,
+                        activeTrackColor: AppColors.emerald,
+                        onChanged: _toggleBudgetAlerts,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Data & Privacy Management Section
+                    _buildSectionTitle(
+                        context.l10n.dataPrivacyManagement, context),
+                    const SizedBox(height: 10),
+
+                    // App Lock / Biometrics Toggle
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        final isLockEnabled = (profileState is ProfileLoaded)
+                            ? profileState.profile.biometricEnabled
+                            : _biometricPrefEnabled;
+                        return SettingsItemTile(
+                          icon: Iconsax.finger_scan,
+                          title: context.l10n.fingerprint,
+                          subtitle: context.l10n.fingerprintSub,
+                          trailing: Switch(
+                            value: isLockEnabled,
+                            activeTrackColor: AppColors.emerald,
+                            onChanged: _toggleBiometricLock,
+                          ),
+                        );
+                      },
+                    ),
+
+                    // Real CSV / JSON Export
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        final profile = profileState is ProfileLoaded
+                            ? profileState.profile
+                            : null;
+                        return SettingsItemTile(
+                          icon: Iconsax.document_text,
+                          title: context.l10n.exportAllPdf,
+                          subtitle: context.l10n.exportAllPdfSub,
+                          trailing: Icon(
+                            Iconsax.document_download,
+                            color: context.appTextSecondary,
+                            size: 20,
+                          ),
+                          onTap: () => _openExportReportSheet(context, profile),
+                        );
+                      },
+                    ),
+
+                    // Wipe Data (Destructive)
+                    SettingsItemTile(
+                      icon: Iconsax.trash,
+                      title: context.l10n.wipeData,
+                      subtitle: context.l10n.wipeDataSub,
+                      isDestructive: true,
+                      onTap: () => _showWipeConfirmation(context),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildSectionTitle(context.l10n.others, context),
+                    const SizedBox(height: 10),
+
+                    SettingsItemTile(
+                      icon: Iconsax.info_circle,
+                      title: context.l10n.aboutApp,
+                      trailing: Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 14,
+                        color: context.appTextMuted,
+                      ),
+                      onTap: () => context.push('/about'),
+                    ),
+
+                    SettingsItemTile(
+                      icon: Iconsax.logout,
+                      title: AppStrings.logout,
+                      isDestructive: true,
+                      onTap: () => AppHelpers.showLogoutDialog(
+                        context,
+                        onConfirm: () {
+                          context.read<AuthBloc>().add(LogoutAuthEvent());
+                          context.go('/login');
+                        },
+                      ),
+                    ),
+
+                    // Total Privacy Note Banner
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.cardDark
+                            : AppColors.mintSoft.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.borderDark
+                              : AppColors.mintContainer.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Iconsax.security_safe,
+                            color: AppColors.emerald,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'خصوصية أولاً وبياناتك في أمان',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? AppColors.mintContainer
+                                        : AppColors.emerald,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  AppStrings.totalPrivacyNote,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 10,
+                                    color: isDark
+                                        ? const Color(0xFF6FFBBE)
+                                        : const Color(0xFF005236),
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 20),
+
+                    // App Version
+                    Center(
+                      child: Column(
+                        children: [
+                          Text(
+                            'حِسبَتك • ${AppStrings.appVersion} (Offline-First)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: context.appTextMuted,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'جميع الحقوق محفوظة لـ MsmDev © 2026',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: context.appTextMuted,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-              // App Version
-              Center(
+  Widget _buildThemeSelectorCard({
+    required BuildContext context,
+    required ThemeMode themeMode,
+  }) {
+    final isDark = context.isDarkMode;
+    final subtitle = switch (themeMode) {
+      ThemeMode.system => 'تلقائي حسب مظهر النظام',
+      ThemeMode.light => 'الوضع الفاتح مفعّل',
+      ThemeMode.dark => 'الوضع الداكن مفعّل',
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.appCardBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.appBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: context.appSurfaceVariant,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isDark ? Iconsax.moon : Iconsax.sun_1,
+                  color: context.appTextPrimary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'حِسبَتك • ${AppStrings.appVersion} (Offline-First)',
+                      'المظهر',
                       style: TextStyle(
-                        fontSize: 11,
-                        color: context.appTextMuted,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
+                        color: context.appTextPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'جميع الحقوق محفوظة لـ MsmDev © 2026',
+                      subtitle,
                       style: TextStyle(
-                        fontSize: 10,
-                        color: context.appTextMuted,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        color: context.appTextSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: context.appSurfaceVariant,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.appBorder),
             ),
-          ],
-        ),
+            child: Row(
+              children: [
+                _buildThemeOptionButton(
+                  context: context,
+                  currentMode: themeMode,
+                  targetMode: ThemeMode.system,
+                  label: 'تلقائي',
+                  icon: Iconsax.autobrightness,
+                ),
+                const SizedBox(width: 6),
+                _buildThemeOptionButton(
+                  context: context,
+                  currentMode: themeMode,
+                  targetMode: ThemeMode.light,
+                  label: 'فاتح',
+                  icon: Iconsax.sun_1,
+                ),
+                const SizedBox(width: 6),
+                _buildThemeOptionButton(
+                  context: context,
+                  currentMode: themeMode,
+                  targetMode: ThemeMode.dark,
+                  label: 'داكن',
+                  icon: Iconsax.moon,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThemeOptionButton({
+    required BuildContext context,
+    required ThemeMode currentMode,
+    required ThemeMode targetMode,
+    required String label,
+    required IconData icon,
+  }) {
+    final isSelected = currentMode == targetMode;
+    final isDark = context.isDarkMode;
+    final activeBg = isDark ? AppColors.emerald : AppColors.primary;
+
+    return Expanded(
+      child: ThemeSwitcher(
+        clipper: const ThemeSwitcherCircleClipper(),
+        builder: (switcherContext) {
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () {
+                if (isSelected) return;
+                final platformBrightness =
+                    MediaQuery.platformBrightnessOf(context);
+                final nextIsDark = targetMode == ThemeMode.dark ||
+                    (targetMode == ThemeMode.system &&
+                        platformBrightness == Brightness.dark);
+                if (nextIsDark != isDark) {
+                  ThemeSwitcher.of(switcherContext).changeTheme(
+                    theme:
+                        nextIsDark ? AppTheme.darkTheme : AppTheme.lightTheme,
+                    isReversed: !nextIsDark,
+                  );
+                }
+                context.read<ThemeCubit>().setThemeMode(targetMode);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding:
+                    const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? activeBg : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: activeBg.withValues(alpha: 0.24),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 16,
+                      color:
+                          isSelected ? Colors.white : context.appTextSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w600,
+                          color: isSelected
+                              ? Colors.white
+                              : context.appTextSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1145,6 +1477,222 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _EditProfileBottomSheet extends StatefulWidget {
+  final UserProfile? profile;
+
+  const _EditProfileBottomSheet({required this.profile});
+
+  @override
+  State<_EditProfileBottomSheet> createState() =>
+      _EditProfileBottomSheetState();
+}
+
+class _EditProfileBottomSheetState extends State<_EditProfileBottomSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.profile;
+    _nameController = TextEditingController(
+      text:
+          (p != null && p.fullName.trim().isNotEmpty) ? p.fullName.trim() : '',
+    );
+    _phoneController = TextEditingController(
+      text: p?.phoneE164?.trim() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _onSave() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final profile = widget.profile;
+    final trimmedName = _nameController.text.trim();
+    final normalizedPhone = Validators.tryNormalizePhoneE164(
+      _phoneController.text,
+    );
+    final existingId =
+        (profile != null && profile.id.isNotEmpty && profile.id != 'user_me')
+            ? profile.id
+            : IdGenerator.uuidV4();
+
+    final updatedProfile = UserProfile(
+      id: existingId,
+      fullName: trimmedName,
+      email: profile?.email ?? AppStrings.defaultUserEmail,
+      phoneE164: normalizedPhone,
+      currencyCode: profile?.currencyCode ?? 'YER',
+      currencySymbol: profile?.currencySymbol ?? 'ر.ي',
+      monthlyBudgetLimit: profile?.monthlyBudgetLimit ?? 20000.0,
+      currentAvailable: profile?.currentAvailable ?? 20000.0,
+      budgetPeriod: profile?.budgetPeriod ?? 'monthly',
+      biometricEnabled: profile?.biometricEnabled ?? false,
+      isDarkMode: profile?.isDarkMode ?? context.isDarkMode,
+      isConfigured: true,
+    );
+
+    context.read<ProfileBloc>().add(SaveProfileEvent(updatedProfile));
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تم تحديث بيانات الحساب بنجاح ✓'),
+        backgroundColor: AppColors.emerald,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+      decoration: BoxDecoration(
+        color: context.appCardBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color:
+                        isDark ? AppColors.borderDark : AppColors.borderVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Iconsax.user_edit,
+                        size: 18,
+                        color: isDark
+                            ? AppColors.mintContainer
+                            : AppColors.emerald,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'تعديل بيانات الحساب',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: context.appTextPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Iconsax.close_circle,
+                      color: context.appTextSecondary,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'الاسم الكامل',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: context.appTextPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _nameController,
+                textInputAction: TextInputAction.next,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: context.appTextPrimary,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'أدخل اسمك الكامل',
+                  hintStyle:
+                      TextStyle(color: context.appTextMuted, fontSize: 12),
+                  prefixIcon: Icon(
+                    Iconsax.user,
+                    color: context.appTextSecondary,
+                    size: 20,
+                  ),
+                  filled: true,
+                  fillColor: context.appSurfaceVariant,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: context.appBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: context.appBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: isDark ? AppColors.emerald : AppColors.primary,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'يرجى إدخال الاسم';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              OptionalPhoneField(
+                controller: _phoneController,
+                label: AppStrings.phoneNumberLabel,
+                fillColor: context.appSurfaceVariant,
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: _onSave,
+                  icon: const Icon(Iconsax.tick_circle),
+                  label: const Text(
+                    'حفظ التعديلات',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

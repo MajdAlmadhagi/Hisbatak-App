@@ -3,8 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection_container.dart';
+import '../../../core/localization/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/datasources/preferences/app_preferences_data_source.dart';
@@ -29,7 +29,11 @@ import '../../widgets/transaction_list_tile.dart';
 class HomeBudgetScreen extends StatelessWidget {
   const HomeBudgetScreen({super.key});
 
-  String _buildSmartInsight(BudgetSummary summary, String currencySymbol) {
+  String _buildSmartInsight(
+    BuildContext context,
+    BudgetSummary summary,
+    String currencySymbol,
+  ) {
     if (summary.budgetLimit > 0 && summary.totalSpent > 0) {
       final spentRatio = (summary.totalSpent / summary.budgetLimit) * 100;
       if (spentRatio >= 100) {
@@ -45,7 +49,7 @@ class HomeBudgetScreen extends StatelessWidget {
       return 'أعلى إنفاق هذا الشهر في "${topCat.categoryName}" بنسبة ${topCat.percentage.round()}% (${Formatters.formatCurrency(topCat.amount, currencySymbol: currencySymbol)}).';
     }
 
-    return AppStrings.walletAiDescription;
+    return context.l10n.walletAiDescription;
   }
 
   void _showSyncStatusSheet(
@@ -438,7 +442,7 @@ class HomeBudgetScreen extends StatelessWidget {
                   final userName = (profileState is ProfileLoaded &&
                           profileState.profile.fullName.trim().isNotEmpty)
                       ? profileState.profile.fullName.trim()
-                      : AppStrings.defaultUserName;
+                      : context.l10n.defaultUserName;
                   return SliverSpecialWaveAppBar(
                     userName: userName,
                     isOnlineMode: isOnlineMode,
@@ -522,7 +526,7 @@ class HomeBudgetScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      AppStrings.walletAiTitle,
+                                      context.l10n.walletAiTitle,
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
@@ -536,6 +540,7 @@ class HomeBudgetScreen extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   _buildSmartInsight(
+                                    context,
                                     state.summary,
                                     activeCurrency,
                                   ),
@@ -559,7 +564,7 @@ class HomeBudgetScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          AppStrings.recentTransactions,
+                          context.l10n.recentTransactions,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -568,9 +573,9 @@ class HomeBudgetScreen extends StatelessWidget {
                         ),
                         TextButton(
                           onPressed: () => context.push('/all-transactions'),
-                          child: const Text(
-                            AppStrings.viewAll,
-                            style: TextStyle(
+                          child: Text(
+                            context.l10n.viewAll,
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: AppColors.emerald,
@@ -583,10 +588,10 @@ class HomeBudgetScreen extends StatelessWidget {
 
                     // Transactions List
                     if (state.recentTransactions.isEmpty) ...[
-                      const Center(
+                      Center(
                         child: Text(
-                          AppStrings.noTransactions,
-                          style: TextStyle(
+                          context.l10n.noTransactions,
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -627,7 +632,7 @@ class HomeBudgetScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  AppStrings.budgetUnderControl,
+                                  context.l10n.budgetUnderControl,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -636,7 +641,7 @@ class HomeBudgetScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  AppStrings.budgetControlSub,
+                                  context.l10n.budgetControlSub,
                                   style: TextStyle(
                                     fontSize: 10,
                                     color: context.appTextSecondary,

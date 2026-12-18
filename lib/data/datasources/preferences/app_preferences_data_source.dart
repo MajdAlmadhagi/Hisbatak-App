@@ -14,6 +14,14 @@ abstract class IAppPreferencesDataSource {
 
   Future<bool> isDarkMode();
   Future<void> setDarkMode(bool isDark);
+  Future<ThemeMode> getThemeMode();
+  Future<void> setThemeMode(ThemeMode mode);
+
+  /// Returns the saved language code ('ar' or 'en'), or null if not yet set.
+  Future<String?> getLocaleCode();
+
+  /// Persists the selected language code ('ar' or 'en') in SharedPreferences.
+  Future<void> setLocaleCode(String languageCode);
 
   Future<bool> isBiometricEnabled();
   Future<void> setBiometricEnabled(bool enabled);
@@ -53,10 +61,47 @@ class AppPreferencesDataSourceImpl implements IAppPreferencesDataSource {
 
   @override
   Future<void> setDarkMode(bool isDark) async {
-    await sharedPreferences.setBool(AppKeys.isDarkMode, isDark);
+    await setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light);
+  }
 
-    final appMode = isDark ? "Dark Mode" : "Light Mode";
-    debugPrint('*********** Set AppTheme is currently: $appMode ************');
+  @override
+  Future<ThemeMode> getThemeMode() async {
+    final storedMode = sharedPreferences.getString(AppKeys.themeMode);
+    switch (storedMode) {
+      case 'system':
+        return ThemeMode.system;
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        final legacyDark = sharedPreferences.getBool(AppKeys.isDarkMode);
+        if (legacyDark != null) {
+          return legacyDark ? ThemeMode.dark : ThemeMode.light;
+        }
+        return ThemeMode.system;
+    }
+  }
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) async {
+    final modeValue = switch (mode) {
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+    };
+    await sharedPreferences.setString(AppKeys.themeMode, modeValue);
+
+    if (mode == ThemeMode.system) {
+      await sharedPreferences.remove(AppKeys.isDarkMode);
+    } else {
+      await sharedPreferences.setBool(
+        AppKeys.isDarkMode,
+        mode == ThemeMode.dark,
+      );
+    }
+
+    debugPrint('*********** Set AppThemeMode: $modeValue ************');
   }
 
   @override
@@ -77,6 +122,16 @@ class AppPreferencesDataSourceImpl implements IAppPreferencesDataSource {
   @override
   Future<void> setBudgetAlertsEnabled(bool enabled) async {
     await sharedPreferences.setBool(AppKeys.budgetAlertsEnabled, enabled);
+  }
+
+  @override
+  Future<String?> getLocaleCode() async {
+    return sharedPreferences.getString(AppKeys.appLocale);
+  }
+
+  @override
+  Future<void> setLocaleCode(String languageCode) async {
+    await sharedPreferences.setString(AppKeys.appLocale, languageCode);
   }
 
   @override

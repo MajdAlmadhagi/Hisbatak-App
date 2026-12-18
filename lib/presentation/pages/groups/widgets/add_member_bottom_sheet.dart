@@ -203,6 +203,7 @@ class _AddMemberBottomSheetState extends State<AddMemberBottomSheet> {
               controller: _phoneController,
               fillColor: context.appCardBackground,
               onSubmitted: (_) => _submit(),
+              maxlength: 12,
             ),
             const SizedBox(height: 20),
 

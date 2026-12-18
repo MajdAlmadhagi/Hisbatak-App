@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
+import '../../core/localization/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/budget_summary.dart';
@@ -53,7 +53,7 @@ class ExpenseDonutChart extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        AppStrings.monthlyExpenseDistribution,
+                        context.l10n.monthlyExpenseDistribution,
                         // overflow: TextOverflow.ellipsis,
                         // maxLines: 1,
                         style: TextStyle(

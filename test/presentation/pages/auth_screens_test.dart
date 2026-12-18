@@ -180,6 +180,12 @@ class _FakeProfileRepository implements IProfileRepository {
 
   @override
   Future<void> updateDarkModeSetting(bool isDark) async {}
+
+  @override
+  Future<ThemeMode> getThemeMode() async => ThemeMode.system;
+
+  @override
+  Future<void> updateThemeMode(ThemeMode mode) async {}
 }
 
 Widget _wrapScreen(

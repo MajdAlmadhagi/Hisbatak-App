@@ -47,6 +47,12 @@ class FakeProfileRepository implements IProfileRepository {
   Future<bool> isDarkMode() async => false;
 
   @override
+  Future<ThemeMode> getThemeMode() async => ThemeMode.system;
+
+  @override
+  Future<void> updateThemeMode(ThemeMode mode) async {}
+
+  @override
   Future<bool> isBiometricEnabled() async => false;
 
   @override

@@ -3,8 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection_container.dart' as di;
+import '../../../core/localization/app_localizations_ext.dart';
 import '../../../core/security/app_lock_service.dart';
 import '../../../domain/repositories/i_auth_repository.dart';
 import '../../../domain/repositories/i_profile_repository.dart';
@@ -122,14 +122,14 @@ class _SplashScreenState extends State<SplashScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     // Offline Ready Badge
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Iconsax.cloud_cross,
+                        const Icon(Iconsax.cloud_cross,
                             size: 16, color: Color(0xFF6CF8BB)),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          AppStrings.offlineReady,
-                          style: TextStyle(
+                          context.l10n.offlineReady,
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF6CF8BB),
@@ -148,15 +148,15 @@ class _SplashScreenState extends State<SplashScreen>
                         border: Border.all(
                             color: Colors.white.withValues(alpha: 0.08)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Text(
-                            AppStrings.appVersion,
-                            style:
-                                TextStyle(fontSize: 11, color: Colors.white70),
+                            context.l10n.appVersion,
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.white70),
                           ),
-                          SizedBox(width: 6),
-                          CircleAvatar(
+                          const SizedBox(width: 6),
+                          const CircleAvatar(
                               radius: 3, backgroundColor: Color(0xFF10B981)),
                         ],
                       ),
@@ -174,10 +174,10 @@ class _SplashScreenState extends State<SplashScreen>
                       const SizedBox(height: 28),
 
                       // Title
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
+                          const Text(
                             'Hisbatak',
                             style: TextStyle(
                               fontSize: 26,
@@ -186,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen>
                               letterSpacing: 0.5,
                             ),
                           ),
-                          Padding(
+                          const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 8),
                             child: Text(
                               '|',
@@ -195,8 +195,8 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                           ),
                           Text(
-                            AppStrings.appName,
-                            style: TextStyle(
+                            context.l10n.appName,
+                            style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
@@ -207,10 +207,10 @@ class _SplashScreenState extends State<SplashScreen>
                       const SizedBox(height: 12),
 
                       // Tagline
-                      const Text(
-                        AppStrings.appTagline,
+                      Text(
+                        context.l10n.appTagline,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF94A3B8),
                           height: 1.5,
@@ -233,15 +233,15 @@ class _SplashScreenState extends State<SplashScreen>
                             color:
                                 const Color(0xFF6CF8BB).withValues(alpha: 0.3)),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Iconsax.tick_circle,
+                          const Icon(Iconsax.tick_circle,
                               size: 16, color: Color(0xFF10B981)),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            AppStrings.encryptedLocal,
-                            style: TextStyle(
+                            context.l10n.encryptedLocal,
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -251,9 +251,10 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      AppStrings.appSubTagline,
-                      style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                    Text(
+                      context.l10n.appSubTagline,
+                      style: const TextStyle(
+                          fontSize: 10, color: Color(0xFF64748B)),
                     ),
                   ],
                 ),

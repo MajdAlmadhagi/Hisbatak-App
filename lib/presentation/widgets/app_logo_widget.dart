@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
+import '../../core/localization/app_localizations_ext.dart';
 import 'hisbatak_mark.dart';
 
 /// [AppLogoWidget] renders the Hisbatak app logo: the "ح" mark on the navy
@@ -46,7 +46,7 @@ class AppLogoWidget extends StatelessWidget {
         if (showText) ...[
           const SizedBox(height: 12),
           Text(
-            AppStrings.appName,
+            context.l10n.appName,
             style: TextStyle(
               fontSize: size * 0.35,
               fontWeight: FontWeight.bold,

@@ -467,12 +467,12 @@ class _SpecialWaveSliverDelegate extends SliverPersistentHeaderDelegate {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${AppHelpers.greetingMessage()}، $userName!',
+                                  '${AppHelpers.greetingMessage()}، $userName 🖐',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white.withValues(alpha: 0.74),
                                   ),
                                 ),

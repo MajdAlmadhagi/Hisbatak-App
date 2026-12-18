@@ -328,8 +328,8 @@ class _QuickAddMemberSheetState extends State<_QuickAddMemberSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedColor =
-        kParticipantPalette[widget.initialColorSeed % kParticipantPalette.length];
+    _selectedColor = kParticipantPalette[
+        widget.initialColorSeed % kParticipantPalette.length];
   }
 
   @override
@@ -515,7 +515,10 @@ class _QuickAddMemberSheetState extends State<_QuickAddMemberSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              OptionalPhoneField(controller: _phoneCtrl),
+              OptionalPhoneField(
+                controller: _phoneCtrl,
+                maxlength: 12,
+              ),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,

@@ -11,6 +11,7 @@ import '../../bloc/budget/budget_bloc.dart';
 import '../../widgets/compact_wave_app_bar.dart';
 import '../../widgets/transaction_details_dialog.dart';
 import '../../widgets/hisbatak_loader.dart';
+import '../../widgets/payment_method_selector.dart';
 import '../../widgets/transaction_list_tile.dart';
 import '../../widgets/profile_currency_extension.dart';
 
@@ -32,7 +33,13 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
   String _searchQuery = '';
   String _selectedTypeFilter = 'all'; // 'all', 'expense', 'income'
   String _selectedCategoryFilter = 'all'; // 'all' or category name
+  String _selectedPaymentFilter = 'all'; // 'all', 'نقداً', 'محافظ'
   bool _showFilter = false;
+
+  static const List<String> _paymentFilters = [
+    'الكل',
+    ...PaymentMethodSelector.methods,
+  ];
 
   final List<String> _categories = const [
     'الكل',
@@ -82,6 +89,12 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       // 3. Category Filter
       if (_selectedCategoryFilter != 'all' &&
           tx.category != _selectedCategoryFilter) {
+        return false;
+      }
+
+      // 4. Payment Method Filter
+      if (_selectedPaymentFilter != 'all' &&
+          tx.paymentMethod != _selectedPaymentFilter) {
         return false;
       }
 
@@ -414,66 +427,43 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
                   height: 3,
                 ),
 
-                // Horizontal Category Filter Chips
-                _showFilter
-                    ? SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: _categories.map((cat) {
-                            final isSelected =
-                                (_selectedCategoryFilter == 'all' &&
-                                        cat == 'الكل') ||
-                                    (_selectedCategoryFilter == cat);
-                            return Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: FilterChip(
-                                selected: isSelected,
-                                showCheckmark: true,
-                                checkmarkColor: isSelected
-                                    ? (isDark
-                                        ? AppColors.mintContainer
-                                        : AppColors.emerald)
-                                    : context.appTextSecondary,
-                                label: Text(
-                                  cat,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.w500,
-                                    color: isSelected
-                                        ? (isDark
-                                            ? AppColors.mintContainer
-                                            : AppColors.emerald)
-                                        : context.appTextSecondary,
-                                  ),
-                                ),
-                                backgroundColor: context.appCardBackground,
-                                selectedColor: isDark
-                                    ? AppColors.emerald.withValues(alpha: 0.25)
-                                    : AppColors.mintFixed,
-                                side: BorderSide(
-                                  width: 1.6,
-                                  color: isSelected
-                                      ? (isDark
-                                          ? AppColors.emerald
-                                          : AppColors.emerald)
-                                      : context.appBorder,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                                onSelected: (_) {
-                                  setState(() {
-                                    _selectedCategoryFilter =
-                                        (cat == 'الكل') ? 'all' : cat;
-                                  });
-                                },
-                              ),
-                            );
-                          }).toList(),
+                // Horizontal Category & Payment Method Filter Chips
+                if (_showFilter) ...[
+                  _buildFilterChipRow(
+                    items: _categories,
+                    selectedValue: _selectedCategoryFilter,
+                    isDark: isDark,
+                    onSelected: (val) =>
+                        setState(() => _selectedCategoryFilter = val),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(
+                        Iconsax.wallet_2,
+                        color: context.appTextSecondary,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'فلترة حسب طريقة الدفع',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: context.appTextPrimary,
                         ),
-                      )
-                    : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  _buildFilterChipRow(
+                    items: _paymentFilters,
+                    selectedValue: _selectedPaymentFilter,
+                    isDark: isDark,
+                    onSelected: (val) =>
+                        setState(() => _selectedPaymentFilter = val),
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 // Transactions List or Empty State
@@ -521,6 +511,55 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildFilterChipRow({
+    required List<String> items,
+    required String selectedValue,
+    required bool isDark,
+    required ValueChanged<String> onSelected,
+  }) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: items.map((item) {
+          final isSelected = (selectedValue == 'all' && item == 'الكل') ||
+              (selectedValue == item);
+          return Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: FilterChip(
+              selected: isSelected,
+              showCheckmark: true,
+              checkmarkColor: isSelected
+                  ? (isDark ? AppColors.mintContainer : AppColors.emerald)
+                  : context.appTextSecondary,
+              label: Text(
+                item,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: isSelected
+                      ? (isDark ? AppColors.mintContainer : AppColors.emerald)
+                      : context.appTextSecondary,
+                ),
+              ),
+              backgroundColor: context.appCardBackground,
+              selectedColor: isDark
+                  ? AppColors.emerald.withValues(alpha: 0.25)
+                  : AppColors.mintFixed,
+              side: BorderSide(
+                width: 1.6,
+                color: isSelected ? AppColors.emerald : context.appBorder,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              onSelected: (_) => onSelected(item == 'الكل' ? 'all' : item),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

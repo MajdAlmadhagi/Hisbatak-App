@@ -51,6 +51,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Enables Flutter's official gen-l10n tool to generate AppLocalizations
+  # from the .arb files configured in l10n.yaml.
+  generate: true
 
   assets:
     - stitch_designs/images/

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
+import '../../core/localization/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/budget_summary.dart';
@@ -88,7 +88,7 @@ class BudgetCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                AppStrings.totalAvailableBudget,
+                context.l10n.totalAvailableBudget,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -156,7 +156,7 @@ class BudgetCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${AppStrings.spentLabel} ${Formatters.formatCurrency(summary.totalSpent, currencySymbol: activeCurrency)}',
+                '${context.l10n.spentLabel} ${Formatters.formatCurrency(summary.totalSpent, currencySymbol: activeCurrency)}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -164,7 +164,7 @@ class BudgetCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${AppStrings.maxLimitLabel} ${Formatters.formatCurrency(summary.budgetLimit, currencySymbol: activeCurrency)}',
+                '${context.l10n.maxLimitLabel} ${Formatters.formatCurrency(summary.budgetLimit, currencySymbol: activeCurrency)}',
                 style: TextStyle(
                   fontSize: 12,
                   color: context.appTextSecondary,
@@ -207,7 +207,7 @@ class BudgetCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  AppStrings.liveUpdate,
+                  context.l10n.liveUpdate,
                   style:
                       TextStyle(fontSize: 10, color: context.appTextSecondary),
                 ),

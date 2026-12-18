@@ -149,6 +149,9 @@ class TransactionDetailsDialog extends StatelessWidget {
     final activeCurrency = context.watchCurrencySymbol();
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+      ),
       decoration: BoxDecoration(
         color: context.appBackground,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -160,7 +163,7 @@ class TransactionDetailsDialog extends StatelessWidget {
         top: 16,
         left: 20,
         right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -200,7 +203,7 @@ class TransactionDetailsDialog extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Expanded(
+          Flexible(
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

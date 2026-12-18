@@ -186,10 +186,12 @@ class ExpenseTypeToggle extends StatelessWidget {
 /// Large currency + keypad amount display.
 class ExpenseAmountDisplay extends StatelessWidget {
   final String amountStr;
+  final bool isSharedBill;
 
   const ExpenseAmountDisplay({
     super.key,
     required this.amountStr,
+    this.isSharedBill = true,
   });
 
   @override
@@ -198,7 +200,7 @@ class ExpenseAmountDisplay extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            AppStrings.requiredSplitAmount,
+            isSharedBill ? AppStrings.requiredSplitAmount : 'المبلغ',
             style: TextStyle(fontSize: 12, color: context.appTextSecondary),
           ),
           const SizedBox(height: 4),

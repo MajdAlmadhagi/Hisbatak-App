@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
+import '../../core/localization/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/entities/group_entity.dart';
@@ -70,7 +70,7 @@ class DebtSummaryCard extends StatelessWidget {
                   Icon(Iconsax.bank, size: 20, color: context.appTextPrimary),
                   const SizedBox(width: 8),
                   Text(
-                    AppStrings.totalBalanceSummary,
+                    context.l10n.totalBalanceSummary,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -85,9 +85,9 @@ class DebtSummaryCard extends StatelessWidget {
                   color: AppColors.mintFixed,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  AppStrings.updatedLive,
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.updatedLive,
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF005236),
@@ -113,14 +113,14 @@ class DebtSummaryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Iconsax.arrow_up_3,
+                          const Icon(Iconsax.arrow_up_3,
                               size: 14, color: AppColors.expense),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
-                            AppStrings.youOwe,
-                            style: TextStyle(
+                            context.l10n.youOwe,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: AppColors.expense,
@@ -167,14 +167,14 @@ class DebtSummaryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Iconsax.arrow_down_2,
+                          const Icon(Iconsax.arrow_down_2,
                               size: 14, color: AppColors.income),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
-                            AppStrings.owesYou,
-                            style: TextStyle(
+                            context.l10n.owesYou,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: AppColors.income,
@@ -222,7 +222,7 @@ class DebtSummaryCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  AppStrings.netPosition,
+                  context.l10n.netPosition,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,

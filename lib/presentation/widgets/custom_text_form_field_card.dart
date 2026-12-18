@@ -41,6 +41,7 @@ class CustomTextFormFieldCard extends StatelessWidget {
           const SizedBox(height: 8),
           TextField(
             controller: controller,
+            
             keyboardType: keyboardType,
             textDirection: textDirection,
             style: TextStyle(

@@ -12,6 +12,7 @@ import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../widgets/custom_numeric_keypad.dart';
+import '../../widgets/payment_method_selector.dart';
 import '../groups/widgets/create_group_bottom_sheet.dart';
 import 'widgets/expense_metadata_section.dart';
 import 'widgets/participants_selector.dart';
@@ -36,6 +37,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
 
   SplitMethod _selectedSplitMethod = SplitMethod.equal;
   String _selectedCategory = 'مطاعم وكافيهات';
+  String _selectedPaymentMethod = PaymentMethodSelector.methods.first;
   String? _selectedGroupId;
   late final String _fallbackGuestId = IdGenerator.uuidV4();
   String _payerId = '';
@@ -366,7 +368,7 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
         amount: amount,
         category: _selectedCategory,
         categoryIcon: catInfo.dbIcon,
-        paymentMethod: _isSharedBill ? 'فاتورة مشتركة' : 'مدى • بطاقة',
+        paymentMethod: _selectedPaymentMethod,
         dateTime: DateTime.now(),
         type: TransactionType.expense,
         groupId: assignedGroupId,
@@ -479,7 +481,10 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                               setState(() => _isSharedBill = val),
                         ),
                         const SizedBox(height: 16),
-                        ExpenseAmountDisplay(amountStr: _amountStr),
+                        ExpenseAmountDisplay(
+                          amountStr: _amountStr,
+                          isSharedBill: _isSharedBill,
+                        ),
                         const SizedBox(height: 14),
                         ExpenseTitleInput(
                           controller: _titleController,
@@ -581,6 +586,12 @@ class _AddExpenseBottomSheetState extends State<AddExpenseBottomSheet> {
                           selectedCategory: _selectedCategory,
                           onSelected: (name) =>
                               setState(() => _selectedCategory = name),
+                        ),
+                        const SizedBox(height: 16),
+                        PaymentMethodSelector(
+                          selectedMethod: _selectedPaymentMethod,
+                          onSelected: (method) =>
+                              setState(() => _selectedPaymentMethod = method),
                         ),
                         const SizedBox(height: 16),
                         CustomNumericKeypad(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_strings.dart';
+import '../../../../core/localization/app_localizations_ext.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../domain/entities/auth_session.dart';
 
@@ -39,7 +39,7 @@ class ConnectionModeSelector extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  AppStrings.connectionMode,
+                  context.l10n.connectionMode,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -110,7 +110,7 @@ class ConnectionModeSelector extends StatelessWidget {
               Expanded(
                 child: _ModeTab(
                   isSelected: isOffline,
-                  title: AppStrings.offlineModeShort,
+                  title: context.l10n.offlineModeShort,
                   icon: Iconsax.shield_tick,
                   activeColor: AppColors.emerald,
                   activeGradient: const LinearGradient(
@@ -126,7 +126,7 @@ class ConnectionModeSelector extends StatelessWidget {
               Expanded(
                 child: _ModeTab(
                   isSelected: !isOffline,
-                  title: AppStrings.onlineModeShort,
+                  title: context.l10n.onlineModeShort,
                   icon: Iconsax.cloud_connection,
                   activeColor: const Color(0xFF0284C7),
                   activeGradient: const LinearGradient(

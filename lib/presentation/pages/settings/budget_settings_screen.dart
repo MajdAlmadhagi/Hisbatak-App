@@ -7,11 +7,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/datasources/local_datasources.dart';
+import '../../../domain/usecases/budget/budget_usecases.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../widgets/budget_period_selector.dart';
 import '../../widgets/compact_wave_app_bar.dart';
 import '../../widgets/custom_text_form_field_card.dart';
+import '../add_income/add_income_bottom_sheet.dart';
 
 /// [BudgetSettingsScreen] lets the user configure their income/budget period
 /// (Monthly or Weekly) and limit, previewing the realistic DB balance impact.
@@ -25,6 +27,8 @@ class BudgetSettingsScreen extends StatefulWidget {
 class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _amountController = TextEditingController();
+  final TextEditingController _additionalIncomeController =
+      TextEditingController();
 
   String _selectedPeriod = 'monthly';
   String _currencySymbol = 'ر.ي';
@@ -50,6 +54,7 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
       }
     }
     _amountController.addListener(_onAmountChanged);
+    _additionalIncomeController.addListener(_onAmountChanged);
     _loadPeriodTotals(_selectedPeriod);
   }
 
@@ -80,13 +85,22 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
   @override
   void dispose() {
     _amountController.removeListener(_onAmountChanged);
+    _additionalIncomeController.removeListener(_onAmountChanged);
     _amountController.dispose();
+    _additionalIncomeController.dispose();
     super.dispose();
   }
 
   double? get _parsedAmount {
     final normalized =
         Validators.normalizeDigits(_amountController.text.trim());
+    return double.tryParse(normalized);
+  }
+
+  double? get _parsedAdditionalIncome {
+    final raw = _additionalIncomeController.text.trim();
+    if (raw.isEmpty) return null;
+    final normalized = Validators.normalizeDigits(raw);
     return double.tryParse(normalized);
   }
 
@@ -103,7 +117,28 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
       return;
     }
 
+    final additionalIncomeRaw = _additionalIncomeController.text.trim();
+    final additionalIncome = _parsedAdditionalIncome;
+    if (additionalIncomeRaw.isNotEmpty &&
+        (additionalIncome == null || additionalIncome <= 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يرجى إدخال مبلغ دخل إضافي صحيح أكبر من صفر'),
+          backgroundColor: AppColors.expense,
+        ),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
+    if (additionalIncome != null && additionalIncome > 0) {
+      final incomeTx = AddIncomeBottomSheet.buildIncomeTransaction(
+        amount: additionalIncome,
+      );
+      await sl<AddTransactionUseCase>()(incomeTx);
+      if (!mounted) return;
+    }
+
     context.read<ProfileBloc>().add(
           UpdateBudgetSettingsEvent(
             budgetLimit: amount,
@@ -133,7 +168,11 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
     final enteredBudget = _parsedAmount ?? 0.0;
-    final previewAvailable = enteredBudget - _periodSpent + _periodIncome;
+    final parsedExtra = _parsedAdditionalIncome;
+    final enteredAdditionalIncome =
+        (parsedExtra != null && parsedExtra > 0) ? parsedExtra : 0.0;
+    final totalPreviewIncome = _periodIncome + enteredAdditionalIncome;
+    final previewAvailable = enteredBudget - _periodSpent + totalPreviewIncome;
     final periodLabel = _selectedPeriod == 'weekly' ? 'الأسبوعية' : 'الشهرية';
     final periodShort =
         _selectedPeriod == 'weekly' ? 'هذا الأسبوع' : 'هذا الشهر';
@@ -169,6 +208,17 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
                   label:
                       'حد الميزانية / الدخل ($periodLabel - $_currencySymbol)',
                   icon: Iconsax.wallet_money,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                ),
+                const SizedBox(height: 14),
+
+                // 2b. Optional Additional Income Input
+                CustomTextFormFieldCard(
+                  
+                  controller: _additionalIncomeController,
+                  label: 'دخل إضافي اختياري ($_currencySymbol)',
+                  icon: Iconsax.money_add,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                 ),
@@ -234,7 +284,7 @@ class _BudgetSettingsScreenState extends State<BudgetSettingsScreen> {
                         _PreviewRow(
                           label: 'الدخل الإضافي ($periodShort)',
                           value:
-                              '+ ${Formatters.formatCurrency(_periodIncome, currencySymbol: _currencySymbol)}',
+                              '+ ${Formatters.formatCurrency(totalPreviewIncome, currencySymbol: _currencySymbol)}',
                           valueColor: AppColors.income,
                         ),
                         Divider(

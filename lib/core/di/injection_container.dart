@@ -17,6 +17,7 @@ import '../../presentation/bloc/profile/profile_bloc.dart';
 import '../../presentation/bloc/budget/budget_bloc.dart';
 import '../../presentation/bloc/groups/groups_bloc.dart';
 import '../../presentation/bloc/theme/theme_cubit.dart';
+import '../../presentation/bloc/locale/locale_bloc.dart';
 import '../../data/datasources/auth/auth_local_data_source.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/repositories/i_auth_repository.dart';
@@ -170,5 +171,10 @@ Future<void> initDependencyInjection() async {
 
   sl.registerFactory(
     () => ThemeCubit(profileRepository: sl()),
+  );
+
+  // Localization BLoC: manages & persists active app language ('ar' / 'en')
+  sl.registerFactory(
+    () => LocaleBloc(preferencesDataSource: sl()),
   );
 }

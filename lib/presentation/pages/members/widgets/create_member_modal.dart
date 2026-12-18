@@ -241,6 +241,7 @@ class _CreateMemberModalState extends State<CreateMemberModal> {
             OptionalPhoneField(
               controller: _phoneController,
               fillColor: context.appSurfaceVariant,
+              maxlength: 12,
             ),
             const SizedBox(height: 18),
 

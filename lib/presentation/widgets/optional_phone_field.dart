@@ -7,6 +7,7 @@ import '../../core/utils/validators.dart';
 /// Shared optional phone input field that validates and normalizes E.164 phone numbers.
 class OptionalPhoneField extends StatelessWidget {
   final TextEditingController controller;
+  final int? maxlength;
   final Color? fillColor;
   final String label;
   final String hint;
@@ -16,6 +17,7 @@ class OptionalPhoneField extends StatelessWidget {
     super.key,
     required this.controller,
     this.fillColor,
+    this.maxlength,
     this.label = 'رقم الجوال (اختياري للمزامنة)',
     this.hint = 'مثال: 770000000 أو +967770000000',
     this.onSubmitted,
@@ -40,6 +42,7 @@ class OptionalPhoneField extends StatelessWidget {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          maxLength: maxlength ,
           keyboardType: TextInputType.phone,
           textDirection: TextDirection.ltr,
           style: TextStyle(fontSize: 14, color: context.appTextPrimary),

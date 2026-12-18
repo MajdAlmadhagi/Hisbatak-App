@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/di/injection_container.dart' as di;
+import '../../../core/localization/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/repositories/i_profile_repository.dart';
 import '../../bloc/profile/profile_bloc.dart';
 import '../../widgets/hisbatak_mark.dart';
+import '../../widgets/language_toggle_button.dart';
 import 'widgets/neumorphic_surface.dart';
 import 'widgets/onboarding_3d_stage.dart';
 import 'widgets/onboarding_slide_data.dart';
@@ -80,7 +81,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    final activeSlide = _slides[_currentPage];
+    final slides = OnboardingSlideData.localizedSlides(context);
+    final activeSlide = slides[_currentPage];
     final canvasBg = isDark ? const Color(0xFF0C1424) : const Color(0xFFEEF3F8);
 
     return Scaffold(
@@ -123,14 +125,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       return PageView.builder(
                         controller: _pageController,
                         physics: const BouncingScrollPhysics(),
-                        itemCount: _slides.length,
+                        itemCount: slides.length,
                         onPageChanged: (index) {
                           setState(() => _currentPage = index);
                         },
                         itemBuilder: (context, index) {
                           return _buildSlideContent(
                             context,
-                            _slides[index],
+                            slides[index],
                             pagePos - index,
                             isDark,
                           );
@@ -178,7 +180,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const HisbatakMark(size: 16),
                 const SizedBox(width: 8),
                 Text(
-                  AppStrings.appName,
+                  context.l10n.appName,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -195,9 +197,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Text(
-                  AppStrings.offlineReady,
-                  style: TextStyle(
+                Text(
+                  context.l10n.offlineReady,
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: AppColors.brandGreen,
@@ -206,42 +208,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ],
             ),
           ),
-          AnimatedOpacity(
-            opacity: isLast ? 0.0 : 1.0,
-            duration: const Duration(milliseconds: 220),
-            child: IgnorePointer(
-              ignoring: isLast,
-              child: GestureDetector(
-                onTap: _completeOnboarding,
-                child: NeumorphicSurface(
-                  borderRadius: 20,
-                  depth: 0.4,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        AppStrings.onboardingSkip,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: context.appTextSecondary,
-                        ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Quick language switcher (AR / EN) on Onboarding
+              const LanguageToggleButton(),
+              const SizedBox(width: 8),
+              AnimatedOpacity(
+                opacity: isLast ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                child: IgnorePointer(
+                  ignoring: isLast,
+                  child: GestureDetector(
+                    onTap: _completeOnboarding,
+                    child: NeumorphicSurface(
+                      borderRadius: 20,
+                      depth: 0.4,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
                       ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Iconsax.arrow_left_1,
-                        size: 14,
-                        color: context.appTextSecondary,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            context.l10n.onboardingSkip,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: context.appTextSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Iconsax.arrow_left_1,
+                            size: 14,
+                            color: context.appTextSecondary,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -404,18 +414,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  AppStrings.onboardingStart,
-                                  style: TextStyle(
+                                  context.l10n.onboardingStart,
+                                  style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                                SizedBox(width: 8),
-                                Icon(Iconsax.arrow_left_2, size: 20),
+                                const SizedBox(width: 8),
+                                const Icon(Iconsax.arrow_left_2, size: 20),
                               ],
                             ),
                     )
@@ -424,18 +434,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       onPressed: _nextPage,
                       backgroundColor: AppColors.brandNavy,
                       glowColor: activeSlide.accentColor,
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            AppStrings.onboardingNext,
-                            style: TextStyle(
+                            context.l10n.onboardingNext,
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          Icon(Iconsax.arrow_left_2, size: 18),
+                          const SizedBox(width: 8),
+                          const Icon(Iconsax.arrow_left_2, size: 18),
                         ],
                       ),
                     ),

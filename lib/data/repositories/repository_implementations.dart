@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import '../../domain/entities/budget_summary.dart';
 import '../../domain/entities/expense_split_entity.dart';
 import '../../domain/entities/group_entity.dart';
@@ -57,7 +58,6 @@ class ProfileRepositoryImpl implements IProfileRepository {
     );
     await localDataSource.saveUserProfile(model);
     if (profile.isConfigured) {
-      await preferencesDataSource.setDarkMode(profile.isDarkMode);
       await preferencesDataSource.setBiometricEnabled(profile.biometricEnabled);
     }
   }
@@ -92,6 +92,16 @@ class ProfileRepositoryImpl implements IProfileRepository {
   @override
   Future<bool> isDarkMode() async {
     return await preferencesDataSource.isDarkMode();
+  }
+
+  @override
+  Future<void> updateThemeMode(ThemeMode mode) async {
+    await preferencesDataSource.setThemeMode(mode);
+  }
+
+  @override
+  Future<ThemeMode> getThemeMode() async {
+    return await preferencesDataSource.getThemeMode();
   }
 
   @override

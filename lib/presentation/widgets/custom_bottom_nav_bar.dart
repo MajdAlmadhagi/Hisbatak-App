@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/localization/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
 
 /// [CustomBottomNavBar] renders the modern navigation bar with center floating action button.
@@ -86,14 +87,14 @@ class CustomBottomNavBar extends StatelessWidget {
           _buildNavItem(
             context: context,
             icon: Iconsax.home_1,
-            label: 'الرئيسية',
+            label: context.l10n.navHome,
             index: 0,
           ),
           // 2. Groups (Index 1)
           _buildNavItem(
             context: context,
             icon: Iconsax.people,
-            label: 'المجموعات',
+            label: context.l10n.navGroups,
             index: 1,
           ),
           // 3. Center Add Button
@@ -120,7 +121,7 @@ class CustomBottomNavBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'مصروف جديد',
+                  context.l10n.navAddExpense,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -135,7 +136,7 @@ class CustomBottomNavBar extends StatelessWidget {
           _buildNavItem(
             context: context,
             icon: Iconsax.profile_2user,
-            label: 'الأعضاء',
+            label: context.l10n.navMembers,
             index: 2,
           ),
 
@@ -143,7 +144,7 @@ class CustomBottomNavBar extends StatelessWidget {
           _buildNavItem(
             context: context,
             icon: Iconsax.setting_2,
-            label: 'الإعدادات',
+            label: context.l10n.navSettings,
             index: 3,
           ),
         ],

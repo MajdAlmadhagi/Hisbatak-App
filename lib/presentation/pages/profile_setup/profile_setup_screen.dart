@@ -15,7 +15,6 @@ import '../../bloc/auth/auth_bloc.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/groups/groups_bloc.dart';
 import '../../bloc/profile/profile_bloc.dart';
-import '../../bloc/theme/theme_cubit.dart';
 import '../../widgets/budget_period_selector.dart';
 
 /// [ProfileSetupScreen] configures user identity, currency, monthly budget,
@@ -192,9 +191,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     } catch (_) {}
     try {
       context.read<GroupsBloc>().add(LoadGroupsEvent());
-    } catch (_) {}
-    try {
-      context.read<ThemeCubit>().setDarkMode(isDarkNow);
     } catch (_) {}
     context.go('/home');
   }
